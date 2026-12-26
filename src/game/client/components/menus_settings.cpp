@@ -3,11 +3,13 @@
 #include "menus.h"
 
 #include <base/dbg.h>
+#include <base/io.h>
 #include <base/color.h>
 #include <base/math.h>
 #include <base/str.h>
 
 #include <engine/keys.h>
+#include <engine/storage.h>
 
 #include <engine/graphics.h>
 #include <engine/shared/config.h>
@@ -169,6 +171,70 @@ void CMenus::RenderSettings(CUIRect MainView)
 	}
 }
 
+// профили: наши настройки в отдельном файле, чужие команды из него не выполняются
+namespace
+{
+	struct SProfileInt
+	{
+		int *m_pValue;
+		int m_Min;
+		int m_Max;
+		int m_Default;
+		int m_Page;
+	};
+	const SProfileInt PROFILE_INTS[] = {
+		{&g_Config.m_ClFxTrail, 0, 1, 1, 0},
+		{&g_Config.m_ClFxTrailLength, 10, 100, 40, 0},
+		{&g_Config.m_ClFxGlow, 0, 1, 1, 0},
+		{&g_Config.m_ClFxOthers, 0, 1, 0, 0},
+		{&g_Config.m_ClFxTheme, 0, 4, 0, 0},
+		{&g_Config.m_ClFxMoveDots, 0, 1, 1, 0},
+		{&g_Config.m_ClFxLandDots, 0, 1, 1, 0},
+		{&g_Config.m_ClFxTrailStyle, 0, 2, 0, 0},
+		{&g_Config.m_ClFxCustomColor, 0, 1, 0, 0},
+		{&g_Config.m_ClFxHue, 0, 360, 270, 0},
+		{&g_Config.m_ClFxChat, 0, 1, 1, 3},
+		{&g_Config.m_ClFxIndicators, 0, 1, 0, 0},
+		{&g_Config.m_ClWheelSectors, 4, 8, 8, 1},
+		{&g_Config.m_ClMyHudSize, 8, 30, 12, 2},
+		{&g_Config.m_ClMyHudAlpha, 20, 100, 100, 2},
+		{&g_Config.m_ClMyHudSpeed, 0, 1, 1, 2},
+		{&g_Config.m_ClMyHudSpeedX, 0, 95, 47, 2},
+		{&g_Config.m_ClMyHudSpeedY, 0, 95, 90, 2},
+		{&g_Config.m_ClMyHudFps, 0, 1, 1, 2},
+		{&g_Config.m_ClMyHudFpsX, 0, 95, 2, 2},
+		{&g_Config.m_ClMyHudFpsY, 0, 95, 3, 2},
+		{&g_Config.m_ClMyHudPing, 0, 1, 1, 2},
+		{&g_Config.m_ClMyHudPingX, 0, 95, 2, 2},
+		{&g_Config.m_ClMyHudPingY, 0, 95, 9, 2},
+		{&g_Config.m_ClMyHudClock, 0, 1, 1, 2},
+		{&g_Config.m_ClMyHudClockX, 0, 95, 2, 2},
+		{&g_Config.m_ClMyHudClockY, 0, 95, 15, 2},
+		{&g_Config.m_ClMyHudTimer, 0, 1, 1, 2},
+		{&g_Config.m_ClMyHudTimerX, 0, 95, 68, 2},
+		{&g_Config.m_ClMyHudTimerY, 0, 95, 92, 2},
+		{&g_Config.m_ClMyHudServer, 0, 1, 1, 2},
+		{&g_Config.m_ClMyHudServerX, 0, 95, 68, 2},
+		{&g_Config.m_ClMyHudServerY, 0, 95, 3, 2},
+		{&g_Config.m_ClMyHudSpecs, 0, 1, 1, 2},
+		{&g_Config.m_ClMyHudSpecsX, 0, 95, 82, 2},
+		{&g_Config.m_ClMyHudSpecsY, 0, 95, 12, 2},
+		{&g_Config.m_ClDyncam, 0, 1, 0, 5},
+		{&g_Config.m_ClDyncamSmoothness, 0, 100, 0, 5},
+		{&g_Config.m_ClSmoothZoomTime, 0, 5000, 250, 5},
+		{&g_Config.m_ClDefaultZoom, 0, 20, 10, 5},};
+
+	struct SProfile
+	{
+		int m_Magic;
+		int m_aValues[sizeof(PROFILE_INTS) / sizeof(PROFILE_INTS[0])];
+		unsigned m_UiColor;
+		unsigned m_ChatColor;
+		char m_aaMessages[8][128];
+	};
+	constexpr int PROFILE_MAGIC = 0x4D590002;
+}
+
 void CMenus::RenderSettingsMyClient(CUIRect MainView)
 {
 	CUIRect Line, Button, Label;
@@ -178,7 +244,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 	};
 
 	static int s_Page = 0;
-	static const char *s_apPages[] = {"Эффекты", "Chat Wheel", "HUD и темы", "Чат", "Visual Lab"};
+	static const char *s_apPages[] = {"Эффекты", "Chat Wheel", "HUD и темы", "Чат", "Visual Lab", "Камера", "Профили"};
 	// клик определяем по моменту нажатия кнопки мыши
 	static bool s_WasDown = false;
 	const bool Down = Ui()->MouseButton(0);
@@ -209,7 +275,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 	MainView.VSplitLeft(12.0f, nullptr, &MainView);
 	Side.Draw(ColorRGBA(0.08f, 0.04f, 0.16f, 0.8f), IGraphics::CORNER_ALL, 10.0f);
 	Side.Margin(8.0f, &Side);
-	for(int i = 0; i < 5; i++)
+	for(int i = 0; i < 7; i++)
 	{
 		Side.HSplitTop(30.0f, &Button, &Side);
 		Side.HSplitTop(6.0f, nullptr, &Side);
@@ -218,6 +284,146 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 		if(s_Page == i || Ui()->MouseInside(&Button))
 			Button.Draw(ColorRGBA(0.55f, 0.25f, 0.95f, s_Page == i ? 0.8f : 0.3f), IGraphics::CORNER_ALL, 8.0f);
 		Ui()->DoLabel(&Button, s_apPages[i], 13.0f, TEXTALIGN_MC);
+	}
+
+	// поиск и сброс текущего раздела
+	static CLineInputBuffered<64> s_Search;
+	Side.HSplitTop(22.0f, &Button, &Side);
+	Ui()->DoLabel(&Button, "Поиск:", 12.0f, TEXTALIGN_ML);
+	Side.HSplitTop(24.0f, &Button, &Side);
+	Ui()->DoEditBox(&s_Search, &Button, 12.0f);
+	Side.HSplitTop(10.0f, nullptr, &Side);
+	static CButtonContainer s_SectionReset;
+	Side.HSplitTop(26.0f, &Button, &Side);
+	if(DoButton_Menu(&s_SectionReset, "Сбросить раздел", 0, &Button))
+	{
+		// Visual Lab меняет те же настройки, что и раздел эффектов
+		const int Page = s_Page == 4 ? 0 : s_Page;
+		for(const auto &Entry : PROFILE_INTS)
+		{
+			if(Entry.m_Page == Page)
+				*Entry.m_pValue = Entry.m_Default;
+		}
+	}
+
+	if(!s_Search.IsEmpty())
+	{
+		static const struct
+		{
+			const char *m_pName;
+			int m_Page;
+		} s_aFound[] = {
+			{"След за персонажем", 0}, {"Свечение персонажа", 0}, {"Частицы при беге и приземлении", 0},
+			{"Цветовая тема эффектов", 0}, {"Расстояние до игроков", 0}, {"Сообщения Chat Wheel", 1},
+			{"Клавиша Chat Wheel", 1}, {"Спидометр и FPS", 2}, {"Пинг, время, таймер", 2},
+			{"Тема меню", 2}, {"Фон чата и цветные ники", 3}, {"Предпросмотр эффектов", 4},
+			{"Камера и зум", 5}, {"Сохранить или загрузить профиль", 6}};
+		static CButtonContainer s_aFoundButtons[sizeof(s_aFound) / sizeof(s_aFound[0])];
+		int Shown = 0;
+		for(size_t i = 0; i < sizeof(s_aFound) / sizeof(s_aFound[0]); i++)
+		{
+			if(!str_utf8_find_nocase(s_aFound[i].m_pName, s_Search.GetString()))
+				continue;
+			NextLine();
+			Shown++;
+			if(DoButton_Menu(&s_aFoundButtons[i], s_aFound[i].m_pName, 0, &Line))
+			{
+				s_Page = s_aFound[i].m_Page;
+				s_Search.Clear();
+			}
+		}
+		if(Shown == 0)
+		{
+			NextLine();
+			Ui()->DoLabel(&Line, "Ничего не найдено", 14.0f, TEXTALIGN_ML);
+		}
+		return;
+	}
+
+	if(s_Page == 5)
+	{
+		NextLine();
+		Ui()->DoLabel(&Line, "Камера", 20.0f, TEXTALIGN_ML);
+		NextLine();
+		Line.VSplitLeft(300.0f, &Button, nullptr);
+		Toggle(&g_Config.m_ClDyncam, "Динамическая камера", Button);
+		NextLine();
+		Ui()->DoScrollbarOption(&g_Config.m_ClDyncamSmoothness, &g_Config.m_ClDyncamSmoothness, &Line, "Плавность камеры", 0, 100);
+		NextLine();
+		Ui()->DoScrollbarOption(&g_Config.m_ClSmoothZoomTime, &g_Config.m_ClSmoothZoomTime, &Line, "Плавность зума, мс", 0, 1000);
+		NextLine();
+		Ui()->DoScrollbarOption(&g_Config.m_ClDefaultZoom, &g_Config.m_ClDefaultZoom, &Line, "Зум по умолчанию", 0, 20);
+		return;
+	}
+
+	if(s_Page == 6)
+	{
+		NextLine();
+		Ui()->DoLabel(&Line, "Профили", 20.0f, TEXTALIGN_ML);
+
+		static CButtonContainer s_aSaveButtons[3], s_aLoadButtons[3];
+		static char s_aStatus[64] = "";
+		for(int Slot = 0; Slot < 3; Slot++)
+		{
+			char aName[32], aFile[32];
+			str_format(aName, sizeof(aName), "Профиль %d", Slot + 1);
+			str_format(aFile, sizeof(aFile), "myprofile%d.bin", Slot + 1);
+
+			NextLine();
+			Line.VSplitLeft(100.0f, &Label, &Line);
+			Ui()->DoLabel(&Label, aName, 14.0f, TEXTALIGN_ML);
+			Line.VSplitLeft(120.0f, &Button, &Line);
+			if(DoButton_Menu(&s_aSaveButtons[Slot], "Сохранить", 0, &Button))
+			{
+				SProfile Profile = {};
+				Profile.m_Magic = PROFILE_MAGIC;
+				int Index = 0;
+				for(const auto &Entry : PROFILE_INTS)
+					Profile.m_aValues[Index++] = *Entry.m_pValue;
+				Profile.m_UiColor = g_Config.m_UiColor;
+				Profile.m_ChatColor = g_Config.m_ClChatBackgroundColor;
+				for(int i = 0; i < 8; i++)
+					str_copy(Profile.m_aaMessages[i], CChatWheel::Message(i), sizeof(Profile.m_aaMessages[i]));
+
+				IOHANDLE File = Storage()->OpenFile(aFile, IOFLAG_WRITE, IStorage::TYPE_SAVE);
+				if(File)
+				{
+					io_write(File, &Profile, sizeof(Profile));
+					io_close(File);
+				}
+				str_format(s_aStatus, sizeof(s_aStatus), File ? "%s сохранён" : "%s: ошибка записи", aName);
+			}
+			Line.VSplitLeft(8.0f, nullptr, &Line);
+			Line.VSplitLeft(120.0f, &Button, &Line);
+			if(DoButton_Menu(&s_aLoadButtons[Slot], "Загрузить", 0, &Button))
+			{
+				SProfile Profile = {};
+				bool Ok = false;
+				IOHANDLE File = Storage()->OpenFile(aFile, IOFLAG_READ, IStorage::TYPE_SAVE);
+				if(File)
+				{
+					Ok = io_read(File, &Profile, sizeof(Profile)) == sizeof(Profile) && Profile.m_Magic == PROFILE_MAGIC;
+					io_close(File);
+				}
+				if(Ok)
+				{
+					int Index = 0;
+					for(const auto &Entry : PROFILE_INTS)
+						*Entry.m_pValue = std::clamp(Profile.m_aValues[Index++], Entry.m_Min, Entry.m_Max);
+					g_Config.m_UiColor = Profile.m_UiColor;
+					g_Config.m_ClChatBackgroundColor = Profile.m_ChatColor;
+					for(int i = 0; i < 8; i++)
+					{
+						Profile.m_aaMessages[i][127] = '\0';
+						str_copy(CChatWheel::Message(i), Profile.m_aaMessages[i], 128);
+					}
+				}
+				str_format(s_aStatus, sizeof(s_aStatus), Ok ? "%s загружен" : "%s пуст или не читается", aName);
+			}
+		}
+		NextLine();
+		Ui()->DoLabel(&Line, s_aStatus, 14.0f, TEXTALIGN_ML);
+		return;
 	}
 
 	if(s_Page == 4)
@@ -474,6 +680,10 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 	NextLine();
 	Line.VSplitLeft(300.0f, &Button, nullptr);
 	Toggle(&g_Config.m_ClFxLandDots, "Частицы при приземлении", Button);
+
+	NextLine();
+	Line.VSplitLeft(300.0f, &Button, nullptr);
+	Toggle(&g_Config.m_ClFxIndicators, "Расстояние до игроков", Button);
 
 	static CButtonContainer s_aStyles[3];
 	static const char *s_apStyles[] = {"Плавный", "Точки", "Линия"};

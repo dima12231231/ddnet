@@ -1,10 +1,12 @@
 #include "my_effects.h"
 
 #include <base/color.h>
+#include <base/str.h>
 
 #include <engine/client.h>
 #include <engine/graphics.h>
 #include <engine/shared/config.h>
+#include <engine/textrender.h>
 
 #include <game/client/gameclient.h>
 #include <game/collision.h>
@@ -148,4 +150,25 @@ void CMyEffects::OnRender()
 		Graphics()->DrawCircle(Dot.m_Pos.x, Dot.m_Pos.y, 2.0f + 3.0f * Fade, 8);
 	}
 	Graphics()->QuadsEnd();
+
+	// метки только над теми, кто и так виден на экране: это не радар
+	const int LocalId = GameClient()->m_Snap.m_LocalClientId;
+	if(!g_Config.m_ClFxIndicators || LocalId < 0 || !GameClient()->m_Snap.m_aCharacters[LocalId].m_Active)
+		return;
+	const vec2 Own = GameClient()->m_aClients[LocalId].m_RenderPos;
+	const vec2 View = GameClient()->m_Camera.m_Center;
+	for(int i = 0; i < MAX_CLIENTS; i++)
+	{
+		if(i == LocalId || !GameClient()->m_Snap.m_aCharacters[i].m_Active || !GameClient()->m_aClients[i].m_Active)
+			continue;
+		const vec2 Pos = GameClient()->m_aClients[i].m_RenderPos;
+		if(std::fabs(Pos.x - View.x) > 600.0f || std::fabs(Pos.y - View.y) > 340.0f)
+			continue;
+		char aText[32];
+		str_format(aText, sizeof(aText), "▼ %d т", (int)(distance(Own, Pos) / 32.0f));
+		const float Width = TextRender()->TextWidth(14.0f, aText);
+		TextRender()->TextColor(Color.r, Color.g, Color.b, 0.9f);
+		TextRender()->Text(Pos.x - Width / 2.0f, Pos.y + 26.0f, 14.0f, aText);
+	}
+	TextRender()->TextColor(1.0f, 1.0f, 1.0f, 1.0f);
 }
