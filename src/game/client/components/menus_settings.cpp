@@ -6,6 +6,8 @@
 #include <base/math.h>
 #include <base/str.h>
 
+#include <engine/keys.h>
+
 #include <engine/graphics.h>
 #include <engine/shared/config.h>
 
@@ -164,14 +166,56 @@ void CMenus::RenderSettings(CUIRect MainView)
 
 void CMenus::RenderSettingsMyClient(CUIRect MainView)
 {
-	CUIRect Line, Button;
+	CUIRect Line, Button, Label;
 	const auto NextLine = [&]() {
 		MainView.HSplitTop(24.0f, &Line, &MainView);
 		MainView.HSplitTop(6.0f, nullptr, &MainView);
 	};
 
+	static int s_Page = 0;
+	static CButtonContainer s_aPageButtons[2];
+	static const char *s_apPages[] = {"Эффекты", "Chat Wheel"};
 	NextLine();
-	Ui()->DoLabel(&Line, "Визуальные эффекты", 20.0f, TEXTALIGN_ML);
+	for(int i = 0; i < 2; i++)
+	{
+		Line.VSplitLeft(150.0f, &Button, &Line);
+		Line.VSplitLeft(6.0f, nullptr, &Line);
+		if(DoButton_Menu(&s_aPageButtons[i], s_apPages[i], s_Page == i, &Button))
+			s_Page = i;
+	}
+
+	if(s_Page == 1)
+	{
+		NextLine();
+		Ui()->DoScrollbarOption(&g_Config.m_ClWheelSectors, &g_Config.m_ClWheelSectors, &Line, "Количество секторов", 4, 8);
+
+		static CLineInput s_aInputs[8];
+		for(int i = 0; i < g_Config.m_ClWheelSectors; i++)
+		{
+			NextLine();
+			char aLabel[32];
+			str_format(aLabel, sizeof(aLabel), "Сектор %d", i + 1);
+			Line.VSplitLeft(100.0f, &Label, &Line);
+			Ui()->DoLabel(&Label, aLabel, 14.0f, TEXTALIGN_ML);
+			s_aInputs[i].SetBuffer(CChatWheel::Message(i), 128);
+			Ui()->DoEditBox(&s_aInputs[i], &Line, 14.0f);
+		}
+
+		NextLine();
+		Ui()->DoLabel(&Line, "Назначить клавишу колеса (заменит её прежний бинд):", 14.0f, TEXTALIGN_ML);
+		static const char *s_apKeys[] = {"V", "B", "X"};
+		static const int s_aKeys[] = {KEY_V, KEY_B, KEY_X};
+		static CButtonContainer s_aKeyButtons[3];
+		NextLine();
+		for(int i = 0; i < 3; i++)
+		{
+			Line.VSplitLeft(80.0f, &Button, &Line);
+			Line.VSplitLeft(6.0f, nullptr, &Line);
+			if(DoButton_Menu(&s_aKeyButtons[i], s_apKeys[i], 0, &Button))
+				GameClient()->m_Binds.Bind(s_aKeys[i], "+chatwheel");
+		}
+		return;
+	}
 
 	NextLine();
 	if(DoButton_CheckBox(&g_Config.m_ClFxTrail, "След за персонажем", g_Config.m_ClFxTrail, &Line))

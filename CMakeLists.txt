@@ -2734,6 +2734,8 @@ if(CLIENT)
     components/motd.h
     components/my_effects.cpp
     components/my_effects.h
+    components/chat_wheel.cpp
+    components/chat_wheel.h
     components/multiview.cpp
     components/multiview.h
     components/nameplates.cpp

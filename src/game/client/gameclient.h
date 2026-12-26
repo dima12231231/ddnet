@@ -34,6 +34,7 @@
 #include "components/camera.h"
 #include "components/censor.h"
 #include "components/chat.h"
+#include "components/chat_wheel.h"
 #include "components/console.h"
 #include "components/controls.h"
 #include "components/countryflags.h"
@@ -184,6 +185,7 @@ public:
 
 	CPlayers m_Players;
 	CMyEffects m_MyEffects;
+	CChatWheel m_ChatWheel;
 	CNamePlates m_NamePlates;
 	CFreezeBars m_FreezeBars;
 	CItems m_Items;
