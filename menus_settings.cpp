@@ -1,0 +1,610 @@
+/* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
+/* If you are missing that file, acquire a complete release at teeworlds.com.                */
+#include "menus.h"
+
+#include <base/dbg.h>
+#include <base/color.h>
+#include <base/math.h>
+#include <base/str.h>
+
+#include <engine/keys.h>
+
+#include <engine/graphics.h>
+#include <engine/shared/config.h>
+
+#include <game/client/components/menu_background.h>
+#include <game/client/gameclient.h>
+#include <game/client/ui.h>
+#include <game/localization.h>
+
+#include <algorithm>
+#include <map>
+
+void CMenus::SetNeedSendInfo()
+{
+	if(m_Dummy)
+		m_NeedSendDummyinfo = true;
+	else
+		m_NeedSendinfo = true;
+}
+
+void CMenus::RenderSettings(CUIRect MainView)
+{
+	// render background
+	CUIRect Button, TabBar, RestartBar;
+	MainView.VSplitRight(120.0f, &MainView, &TabBar);
+	MainView.Draw(ms_ColorTabbarActive, IGraphics::CORNER_B, 10.0f);
+	MainView.Margin(20.0f, &MainView);
+
+	const bool NeedRestart = m_NeedRestartGraphics || m_NeedRestartSound || m_NeedRestartUpdate;
+	if(NeedRestart)
+	{
+		MainView.HSplitBottom(20.0f, &MainView, &RestartBar);
+		MainView.HSplitBottom(10.0f, &MainView, nullptr);
+	}
+
+	TabBar.HSplitTop(50.0f, &Button, &TabBar);
+	Button.Draw(ms_ColorTabbarActive, IGraphics::CORNER_BR, 10.0f);
+
+	const char *apTabs[SETTINGS_LENGTH] = {
+		Localize("Language"),
+		Localize("General"),
+		Localize("Player"),
+		Client()->IsSixup() ? "Tee 0.7" : Localize("Tee"),
+		Localize("Appearance"),
+		Localize("Controls"),
+		Localize("Graphics"),
+		Localize("Sound"),
+		Localize("DDNet"),
+		Localize("Assets"),
+		Localize("Credits"),
+		"My Client"};
+	static CButtonContainer s_aTabButtons[SETTINGS_LENGTH];
+
+	for(int i = 0; i < SETTINGS_LENGTH; i++)
+	{
+		TabBar.HSplitTop(10.0f, nullptr, &TabBar);
+		TabBar.HSplitTop(26.0f, &Button, &TabBar);
+		if(DoButton_MenuTab(&s_aTabButtons[i], apTabs[i], g_Config.m_UiSettingsPage == i, &Button, IGraphics::CORNER_R, &m_aAnimatorsSettingsTab[i]))
+			g_Config.m_UiSettingsPage = i;
+	}
+
+	if(g_Config.m_UiSettingsPage == SETTINGS_LANGUAGE)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_LANGUAGE);
+		RenderLanguageSettings(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_GENERAL)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_GENERAL);
+		RenderSettingsGeneral(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_PLAYER)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_PLAYER);
+		RenderSettingsPlayer(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_TEE)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_TEE);
+		if(Client()->IsSixup())
+			RenderSettingsTee7(MainView);
+		else
+			RenderSettingsTee(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_APPEARANCE)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_APPEARANCE);
+		RenderSettingsAppearance(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_CONTROLS)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_CONTROLS);
+		m_MenusSettingsControls.Render(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_GRAPHICS)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_GRAPHICS);
+		RenderSettingsGraphics(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_SOUND)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_SOUND);
+		RenderSettingsSound(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_DDNET)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_DDNET);
+		RenderSettingsDDNet(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_ASSETS)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_ASSETS);
+		RenderSettingsAssets(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_CREDITS)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_CREDITS);
+		RenderSettingsCredits(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_MY_CLIENT)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_DDNET);
+		RenderSettingsMyClient(MainView);
+	}
+	else
+	{
+		dbg_assert_failed("ui_settings_page invalid");
+	}
+
+	if(NeedRestart)
+	{
+		CUIRect RestartWarning, RestartButton;
+		RestartBar.VSplitRight(125.0f, &RestartWarning, &RestartButton);
+		RestartWarning.VSplitRight(10.0f, &RestartWarning, nullptr);
+		if(m_NeedRestartUpdate)
+		{
+			TextRender()->TextColor(1.0f, 0.4f, 0.4f, 1.0f);
+			Ui()->DoLabel(&RestartWarning, Localize("DDNet Client needs to be restarted to complete update!"), 14.0f, TEXTALIGN_ML);
+			TextRender()->TextColor(1.0f, 1.0f, 1.0f, 1.0f);
+		}
+		else
+		{
+			Ui()->DoLabel(&RestartWarning, Localize("You must restart the game for all settings to take effect."), 14.0f, TEXTALIGN_ML);
+		}
+
+		static CButtonContainer s_RestartButton;
+		if(DoButton_Menu(&s_RestartButton, Localize("Restart"), 0, &RestartButton))
+		{
+			if(Client()->State() == IClient::STATE_ONLINE || GameClient()->Editor()->HasUnsavedData())
+			{
+				m_Popup = POPUP_RESTART;
+			}
+			else
+			{
+				Client()->Restart();
+			}
+		}
+	}
+}
+
+void CMenus::RenderSettingsMyClient(CUIRect MainView)
+{
+	CUIRect Line, Button, Label;
+	const auto NextLine = [&]() {
+		MainView.HSplitTop(24.0f, &Line, &MainView);
+		MainView.HSplitTop(6.0f, nullptr, &MainView);
+	};
+
+	static int s_Page = 0;
+	static const char *s_apPages[] = {"Эффекты", "Chat Wheel", "HUD и темы"};
+	// клик определяем по моменту нажатия кнопки мыши
+	static bool s_WasDown = false;
+	const bool Down = Ui()->MouseButton(0);
+	const bool Clicked = Down && !s_WasDown;
+	s_WasDown = Down;
+
+	// переключатель с плавно бегающим кружком
+	static std::map<const int *, float> s_Anim;
+	const auto Toggle = [&](int *pValue, const char *pName, const CUIRect &Row) {
+		if(Clicked && Ui()->MouseInside(&Row))
+			*pValue ^= 1;
+		float &Anim = s_Anim.try_emplace(pValue, (float)*pValue).first->second;
+		const float Step = Client()->RenderFrameTime() * 8.0f;
+		Anim = std::clamp(Anim + (*pValue ? Step : -Step), 0.0f, 1.0f);
+
+		CUIRect Text, Switch;
+		Row.VSplitRight(40.0f, &Text, &Switch);
+		Switch.HMargin(3.0f, &Switch);
+		Ui()->DoLabel(&Text, pName, 13.0f, TEXTALIGN_ML);
+		Switch.Draw(ColorRGBA(0.25f + 0.3f * Anim, 0.22f, 0.32f + 0.6f * Anim, 0.95f), IGraphics::CORNER_ALL, Switch.h / 2.0f);
+		CUIRect Knob = {Switch.x + 2.0f + Anim * (Switch.w - Switch.h), Switch.y + 2.0f, Switch.h - 4.0f, Switch.h - 4.0f};
+		Knob.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f), IGraphics::CORNER_ALL, Knob.h / 2.0f);
+	};
+
+	// боковое меню
+	CUIRect Side;
+	MainView.VSplitLeft(140.0f, &Side, &MainView);
+	MainView.VSplitLeft(12.0f, nullptr, &MainView);
+	Side.Draw(ColorRGBA(0.08f, 0.04f, 0.16f, 0.8f), IGraphics::CORNER_ALL, 10.0f);
+	Side.Margin(8.0f, &Side);
+	for(int i = 0; i < 3; i++)
+	{
+		Side.HSplitTop(30.0f, &Button, &Side);
+		Side.HSplitTop(6.0f, nullptr, &Side);
+		if(Clicked && Ui()->MouseInside(&Button))
+			s_Page = i;
+		if(s_Page == i || Ui()->MouseInside(&Button))
+			Button.Draw(ColorRGBA(0.55f, 0.25f, 0.95f, s_Page == i ? 0.8f : 0.3f), IGraphics::CORNER_ALL, 8.0f);
+		Ui()->DoLabel(&Button, s_apPages[i], 13.0f, TEXTALIGN_MC);
+	}
+
+	if(s_Page == 2)
+	{
+		static CButtonContainer s_aMenuThemes[5];
+		static const char *s_apNames[] = {"Dark Neon", "Purple", "Cyber Blue", "Black", "White"};
+		const ColorHSLA aColors[5] = {
+			ColorHSLA(0.45f, 0.8f, 0.2f, 0.7f),
+			ColorHSLA(0.74f, 0.6f, 0.22f, 0.7f),
+			ColorHSLA(0.58f, 0.8f, 0.28f, 0.7f),
+			ColorHSLA(0.0f, 0.0f, 0.05f, 0.85f),
+			ColorHSLA(0.0f, 0.0f, 0.65f, 0.6f)};
+		NextLine();
+		Ui()->DoLabel(&Line, "Тема меню", 14.0f, TEXTALIGN_ML);
+		NextLine();
+		const float ThemeWidth = Line.w / 5.0f;
+		for(int i = 0; i < 5; i++)
+		{
+			Line.VSplitLeft(ThemeWidth, &Button, &Line);
+			Button.VMargin(3.0f, &Button);
+			const unsigned Packed = aColors[i].Pack(true);
+			if(DoButton_Menu(&s_aMenuThemes[i], s_apNames[i], g_Config.m_UiColor == Packed, &Button))
+				g_Config.m_UiColor = Packed;
+		}
+
+		NextLine();
+		for(int i = 0; i < CMyHud::NUM_ELEMENTS; i++)
+		{
+			const CMyHud::SElement Item = CMyHud::Element(i);
+			if(i == 4)
+				NextLine();
+			if(i % 2 == 0 && i != 0 && i != 4)
+				NextLine();
+			Line.VSplitLeft(150.0f, &Button, &Line);
+			Line.VSplitLeft(30.0f, nullptr, &Line);
+			Toggle(Item.m_pShow, Item.m_pName, Button);
+		}
+		NextLine();
+		Ui()->DoScrollbarOption(&g_Config.m_ClMyHudSize, &g_Config.m_ClMyHudSize, &Line, "Размер", 8, 30);
+		NextLine();
+		Ui()->DoScrollbarOption(&g_Config.m_ClMyHudAlpha, &g_Config.m_ClMyHudAlpha, &Line, "Прозрачность", 20, 100);
+		NextLine();
+		Ui()->DoLabel(&Line, "Перетащите элементы мышью на макете экрана:", 14.0f, TEXTALIGN_ML);
+
+		CUIRect Preview;
+		MainView.HSplitTop(200.0f, &Preview, &MainView);
+		Preview.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.4f), IGraphics::CORNER_ALL, 8.0f);
+
+		static int s_Dragged = -1;
+		if(!Ui()->MouseButton(0))
+			s_Dragged = -1;
+		for(int i = 0; i < CMyHud::NUM_ELEMENTS; i++)
+		{
+			const CMyHud::SElement Item = CMyHud::Element(i);
+			if(!*Item.m_pShow)
+				continue;
+			CUIRect Box = {Preview.x + Preview.w * *Item.m_pX / 100.0f, Preview.y + Preview.h * *Item.m_pY / 100.0f, 64.0f, 16.0f};
+			if(s_Dragged < 0 && Ui()->MouseButton(0) && Ui()->MouseInside(&Box))
+				s_Dragged = i;
+			if(s_Dragged == i)
+			{
+				*Item.m_pX = std::clamp((int)((Ui()->MouseX() - 32.0f - Preview.x) / Preview.w * 100.0f), 0, 88);
+				*Item.m_pY = std::clamp((int)((Ui()->MouseY() - 8.0f - Preview.y) / Preview.h * 100.0f), 0, 92);
+			}
+			Box.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, s_Dragged == i ? 0.5f : 0.25f), IGraphics::CORNER_ALL, 4.0f);
+			Ui()->DoLabel(&Box, Item.m_pName, 10.0f, TEXTALIGN_MC);
+		}
+		return;
+	}
+
+	if(s_Page == 1)
+	{
+		NextLine();
+		Ui()->DoScrollbarOption(&g_Config.m_ClWheelSectors, &g_Config.m_ClWheelSectors, &Line, "Количество секторов", 4, 8);
+
+		static CLineInput s_aInputs[8];
+		for(int i = 0; i < g_Config.m_ClWheelSectors; i++)
+		{
+			NextLine();
+			char aLabel[32];
+			str_format(aLabel, sizeof(aLabel), "Сектор %d", i + 1);
+			Line.VSplitLeft(100.0f, &Label, &Line);
+			Ui()->DoLabel(&Label, aLabel, 14.0f, TEXTALIGN_ML);
+			s_aInputs[i].SetBuffer(CChatWheel::Message(i), 128);
+			Ui()->DoEditBox(&s_aInputs[i], &Line, 14.0f);
+		}
+
+		NextLine();
+		Ui()->DoLabel(&Line, "Назначить клавишу колеса (заменит её прежний бинд):", 14.0f, TEXTALIGN_ML);
+		static const char *s_apKeys[] = {"V", "B", "X"};
+		static const int s_aKeys[] = {KEY_V, KEY_B, KEY_X};
+		static CButtonContainer s_aKeyButtons[3];
+		NextLine();
+		for(int i = 0; i < 3; i++)
+		{
+			Line.VSplitLeft(80.0f, &Button, &Line);
+			Line.VSplitLeft(6.0f, nullptr, &Line);
+			if(DoButton_Menu(&s_aKeyButtons[i], s_apKeys[i], 0, &Button))
+				GameClient()->m_Binds.Bind(s_aKeys[i], "+chatwheel");
+		}
+		return;
+	}
+
+	NextLine();
+	Line.VSplitLeft(300.0f, &Button, nullptr);
+	Toggle(&g_Config.m_ClFxTrail, "След за персонажем", Button);
+
+	NextLine();
+	Ui()->DoScrollbarOption(&g_Config.m_ClFxTrailLength, &g_Config.m_ClFxTrailLength, &Line, "Длина следа", 10, 100);
+
+	NextLine();
+	Line.VSplitLeft(300.0f, &Button, nullptr);
+	Toggle(&g_Config.m_ClFxGlow, "Свечение персонажа", Button);
+
+	NextLine();
+	Line.VSplitLeft(300.0f, &Button, nullptr);
+	Toggle(&g_Config.m_ClFxOthers, "Эффекты у других игроков", Button);
+
+	NextLine();
+	Ui()->DoLabel(&Line, "Цветовая тема", 14.0f, TEXTALIGN_ML);
+
+	static const char *s_apThemes[] = {"Dark Neon", "Midnight Purple", "Cyber Blue", "Minimal Black", "Clean White"};
+	static CButtonContainer s_aThemeButtons[5];
+	NextLine();
+	const float Width = Line.w / 5.0f;
+	for(int i = 0; i < 5; i++)
+	{
+		Line.VSplitLeft(Width, &Button, &Line);
+		Button.VMargin(3.0f, &Button);
+		if(DoButton_Menu(&s_aThemeButtons[i], s_apThemes[i], g_Config.m_ClFxTheme == i, &Button))
+			g_Config.m_ClFxTheme = i;
+	}
+
+	static CButtonContainer s_ResetButton;
+	NextLine();
+	Line.VSplitLeft(180.0f, &Button, nullptr);
+	if(DoButton_Menu(&s_ResetButton, "Сбросить эффекты", 0, &Button))
+	{
+		g_Config.m_ClFxTrail = 1;
+		g_Config.m_ClFxTrailLength = 40;
+		g_Config.m_ClFxGlow = 1;
+		g_Config.m_ClFxOthers = 0;
+		g_Config.m_ClFxTheme = 0;
+	}
+}
+
+bool CMenus::RenderHslaScrollbars(CUIRect *pRect, unsigned int *pColor, bool Alpha, float DarkestLight)
+{
+	const unsigned PrevPackedColor = *pColor;
+	ColorHSLA Color(*pColor, Alpha);
+	const ColorHSLA OriginalColor = Color;
+	const char *apLabels[] = {Localize("Hue"), Localize("Sat."), Localize("Lht."), Localize("Alpha")};
+	const float SizePerEntry = 20.0f;
+	const float MarginPerEntry = 5.0f;
+	const float PreviewMargin = 2.5f;
+	const float PreviewHeight = 40.0f + 2 * PreviewMargin;
+	const float OffY = (SizePerEntry + MarginPerEntry) * (3 + (Alpha ? 1 : 0)) - PreviewHeight;
+
+	CUIRect Preview;
+	pRect->VSplitLeft(PreviewHeight, &Preview, pRect);
+	Preview.HSplitTop(OffY / 2.0f, nullptr, &Preview);
+	Preview.HSplitTop(PreviewHeight, &Preview, nullptr);
+
+	Preview.Draw(ColorRGBA(0.15f, 0.15f, 0.15f, 1.0f), IGraphics::CORNER_ALL, 4.0f + PreviewMargin);
+	Preview.Margin(PreviewMargin, &Preview);
+	Preview.Draw(color_cast<ColorRGBA>(Color.UnclampLighting(DarkestLight)), IGraphics::CORNER_ALL, 4.0f + PreviewMargin);
+
+	auto &&RenderHueRect = [&](CUIRect *pColorRect) {
+		float CurXOff = pColorRect->x;
+		const float SizeColor = pColorRect->w / 6;
+
+		// red to yellow
+		{
+			Graphics()->SetColor4(
+				ColorRGBA(1, 0, 0, 1),
+				ColorRGBA(1, 1, 0, 1),
+				ColorRGBA(1, 1, 0, 1),
+				ColorRGBA(1, 0, 0, 1));
+
+			IGraphics::CFreeformItem Freeform(
+				CurXOff, pColorRect->y,
+				CurXOff + SizeColor, pColorRect->y,
+				CurXOff, pColorRect->y + pColorRect->h,
+				CurXOff + SizeColor, pColorRect->y + pColorRect->h);
+			Graphics()->QuadsDrawFreeform(&Freeform, 1);
+		}
+
+		// yellow to green
+		CurXOff += SizeColor;
+		{
+			Graphics()->SetColor4(
+				ColorRGBA(1, 1, 0, 1),
+				ColorRGBA(0, 1, 0, 1),
+				ColorRGBA(0, 1, 0, 1),
+				ColorRGBA(1, 1, 0, 1));
+
+			IGraphics::CFreeformItem Freeform(
+				CurXOff, pColorRect->y,
+				CurXOff + SizeColor, pColorRect->y,
+				CurXOff, pColorRect->y + pColorRect->h,
+				CurXOff + SizeColor, pColorRect->y + pColorRect->h);
+			Graphics()->QuadsDrawFreeform(&Freeform, 1);
+		}
+
+		CurXOff += SizeColor;
+		// green to turquoise
+		{
+			Graphics()->SetColor4(
+				ColorRGBA(0, 1, 0, 1),
+				ColorRGBA(0, 1, 1, 1),
+				ColorRGBA(0, 1, 1, 1),
+				ColorRGBA(0, 1, 0, 1));
+
+			IGraphics::CFreeformItem Freeform(
+				CurXOff, pColorRect->y,
+				CurXOff + SizeColor, pColorRect->y,
+				CurXOff, pColorRect->y + pColorRect->h,
+				CurXOff + SizeColor, pColorRect->y + pColorRect->h);
+			Graphics()->QuadsDrawFreeform(&Freeform, 1);
+		}
+
+		CurXOff += SizeColor;
+		// turquoise to blue
+		{
+			Graphics()->SetColor4(
+				ColorRGBA(0, 1, 1, 1),
+				ColorRGBA(0, 0, 1, 1),
+				ColorRGBA(0, 0, 1, 1),
+				ColorRGBA(0, 1, 1, 1));
+
+			IGraphics::CFreeformItem Freeform(
+				CurXOff, pColorRect->y,
+				CurXOff + SizeColor, pColorRect->y,
+				CurXOff, pColorRect->y + pColorRect->h,
+				CurXOff + SizeColor, pColorRect->y + pColorRect->h);
+			Graphics()->QuadsDrawFreeform(&Freeform, 1);
+		}
+
+		CurXOff += SizeColor;
+		// blue to purple
+		{
+			Graphics()->SetColor4(
+				ColorRGBA(0, 0, 1, 1),
+				ColorRGBA(1, 0, 1, 1),
+				ColorRGBA(1, 0, 1, 1),
+				ColorRGBA(0, 0, 1, 1));
+
+			IGraphics::CFreeformItem Freeform(
+				CurXOff, pColorRect->y,
+				CurXOff + SizeColor, pColorRect->y,
+				CurXOff, pColorRect->y + pColorRect->h,
+				CurXOff + SizeColor, pColorRect->y + pColorRect->h);
+			Graphics()->QuadsDrawFreeform(&Freeform, 1);
+		}
+
+		CurXOff += SizeColor;
+		// purple to red
+		{
+			Graphics()->SetColor4(
+				ColorRGBA(1, 0, 1, 1),
+				ColorRGBA(1, 0, 0, 1),
+				ColorRGBA(1, 0, 0, 1),
+				ColorRGBA(1, 0, 1, 1));
+
+			IGraphics::CFreeformItem Freeform(
+				CurXOff, pColorRect->y,
+				CurXOff + SizeColor, pColorRect->y,
+				CurXOff, pColorRect->y + pColorRect->h,
+				CurXOff + SizeColor, pColorRect->y + pColorRect->h);
+			Graphics()->QuadsDrawFreeform(&Freeform, 1);
+		}
+	};
+
+	auto &&RenderSaturationRect = [&](CUIRect *pColorRect, const ColorRGBA &CurColor) {
+		ColorHSLA LeftColor = color_cast<ColorHSLA>(CurColor);
+		ColorHSLA RightColor = color_cast<ColorHSLA>(CurColor);
+
+		LeftColor.s = 0.0f;
+		RightColor.s = 1.0f;
+
+		const ColorRGBA LeftColorRGBA = color_cast<ColorRGBA>(LeftColor);
+		const ColorRGBA RightColorRGBA = color_cast<ColorRGBA>(RightColor);
+
+		Graphics()->SetColor4(LeftColorRGBA, RightColorRGBA, RightColorRGBA, LeftColorRGBA);
+
+		IGraphics::CFreeformItem Freeform(
+			pColorRect->x, pColorRect->y,
+			pColorRect->x + pColorRect->w, pColorRect->y,
+			pColorRect->x, pColorRect->y + pColorRect->h,
+			pColorRect->x + pColorRect->w, pColorRect->y + pColorRect->h);
+		Graphics()->QuadsDrawFreeform(&Freeform, 1);
+	};
+
+	auto &&RenderLightingRect = [&](CUIRect *pColorRect, const ColorRGBA &CurColor) {
+		ColorHSLA LeftColor = color_cast<ColorHSLA>(CurColor);
+		ColorHSLA RightColor = color_cast<ColorHSLA>(CurColor);
+
+		LeftColor.l = DarkestLight;
+		RightColor.l = 1.0f;
+
+		const ColorRGBA LeftColorRGBA = color_cast<ColorRGBA>(LeftColor);
+		const ColorRGBA RightColorRGBA = color_cast<ColorRGBA>(RightColor);
+
+		Graphics()->SetColor4(LeftColorRGBA, RightColorRGBA, RightColorRGBA, LeftColorRGBA);
+
+		IGraphics::CFreeformItem Freeform(
+			pColorRect->x, pColorRect->y,
+			pColorRect->x + pColorRect->w, pColorRect->y,
+			pColorRect->x, pColorRect->y + pColorRect->h,
+			pColorRect->x + pColorRect->w, pColorRect->y + pColorRect->h);
+		Graphics()->QuadsDrawFreeform(&Freeform, 1);
+	};
+
+	auto &&RenderAlphaRect = [&](CUIRect *pColorRect, const ColorRGBA &CurColorFull) {
+		const ColorRGBA LeftColorRGBA = color_cast<ColorRGBA>(color_cast<ColorHSLA>(CurColorFull).WithAlpha(0.0f));
+		const ColorRGBA RightColorRGBA = color_cast<ColorRGBA>(color_cast<ColorHSLA>(CurColorFull).WithAlpha(1.0f));
+
+		Graphics()->SetColor4(LeftColorRGBA, RightColorRGBA, RightColorRGBA, LeftColorRGBA);
+
+		IGraphics::CFreeformItem Freeform(
+			pColorRect->x, pColorRect->y,
+			pColorRect->x + pColorRect->w, pColorRect->y,
+			pColorRect->x, pColorRect->y + pColorRect->h,
+			pColorRect->x + pColorRect->w, pColorRect->y + pColorRect->h);
+		Graphics()->QuadsDrawFreeform(&Freeform, 1);
+	};
+
+	for(int i = 0; i < 3 + Alpha; i++)
+	{
+		CUIRect Button, Label;
+		pRect->HSplitTop(SizePerEntry, &Button, pRect);
+		pRect->HSplitTop(MarginPerEntry, nullptr, pRect);
+		Button.VSplitLeft(140.0f, &Label, &Button);
+		Label.VMargin(10.0f, &Label);
+
+		Button.Draw(ColorRGBA(0.15f, 0.15f, 0.15f, 1.0f), IGraphics::CORNER_ALL, 1.0f);
+
+		CUIRect Rail;
+		Button.Margin(2.0f, &Rail);
+
+		char aBuf[32];
+
+		// Hue
+		if(i == 0)
+			str_format(aBuf, sizeof(aBuf), "%s: %.1f° (%03d)", apLabels[i], Color[i] * 360.0f, round_to_int(Color[i] * 255.0f));
+		// Lht
+		else if(i == 2)
+		{
+			// handle internal light clamping, see `UnclampLighting`
+			float Lht = DarkestLight + Color[i] * (1.0f - DarkestLight);
+			str_format(aBuf, sizeof(aBuf), "%s: %.1f%% (%03d)", apLabels[i], Lht * 100.0f, round_to_int(Color[i] * 255.0f));
+		}
+		// Sat and Alpha
+		else
+			str_format(aBuf, sizeof(aBuf), "%s: %.1f%% (%03d)", apLabels[i], Color[i] * 100.0f, round_to_int(Color[i] * 255.0f));
+		Ui()->DoLabel(&Label, aBuf, 12.0f, TEXTALIGN_ML);
+
+		ColorRGBA HandleColor;
+		Graphics()->TextureClear();
+		Graphics()->TrianglesBegin();
+		if(i == 0)
+		{
+			RenderHueRect(&Rail);
+			HandleColor = color_cast<ColorRGBA>(ColorHSLA(Color.h, 1.0f, 0.5f, 1.0f));
+		}
+		else if(i == 1)
+		{
+			RenderSaturationRect(&Rail, color_cast<ColorRGBA>(ColorHSLA(Color.h, 1.0f, 0.5f, 1.0f)));
+			HandleColor = color_cast<ColorRGBA>(ColorHSLA(Color.h, Color.s, 0.5f, 1.0f));
+		}
+		else if(i == 2)
+		{
+			RenderLightingRect(&Rail, color_cast<ColorRGBA>(ColorHSLA(Color.h, Color.s, 0.5f, 1.0f)));
+			HandleColor = color_cast<ColorRGBA>(ColorHSLA(Color.h, Color.s, Color.l, 1.0f).UnclampLighting(DarkestLight));
+		}
+		else if(i == 3)
+		{
+			RenderAlphaRect(&Rail, color_cast<ColorRGBA>(ColorHSLA(Color.h, Color.s, Color.l, 1.0f).UnclampLighting(DarkestLight)));
+			HandleColor = color_cast<ColorRGBA>(Color.UnclampLighting(DarkestLight));
+		}
+		Graphics()->TrianglesEnd();
+
+		Color[i] = Ui()->DoScrollbarH(&((char *)pColor)[i], &Button, Color[i], &HandleColor);
+	}
+
+	if(OriginalColor != Color)
+	{
+		*pColor = Color.Pack(Alpha);
+	}
+	return PrevPackedColor != *pColor;
+}
