@@ -87,8 +87,7 @@ void CMyHud::OnRender()
 		{
 			if(Client()->State() != IClient::STATE_ONLINE)
 				continue;
-			CServerInfo Info;
-			Client()->GetServerInfo(&Info);
+			const CServerInfo &Info = Client()->ServerInfo();
 			str_format(aText, sizeof(aText), "%s", Info.m_aName);
 		}
 		else if(i == 6)
