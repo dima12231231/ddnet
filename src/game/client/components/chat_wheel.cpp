@@ -123,8 +123,10 @@ void CChatWheel::OnRender()
 	{
 		const float Angle = 2.0f * pi * i / Num - pi / 2.0f;
 		const vec2 Pos = Center + vec2(std::cos(Angle), std::sin(Angle)) * 130.0f * m_Anim;
-		DrawCentered(Pos, Message(i), 11.0f);
+		static const char *s_apIcons[] = {"★", "♥", "?", "!", "▲", "✓", "☺", "●"};
+		DrawCentered(Pos - vec2(0.0f, 11.0f), s_apIcons[i], 20.0f);
+		DrawCentered(Pos + vec2(0.0f, 12.0f), Message(i), 10.0f);
 	}
-	DrawCentered(Center, Current >= 0 ? Message(Current) : "Отмена", 14.0f);
+	DrawCentered(Center, Current >= 0 ? Message(Current) : "×  Отмена", 14.0f);
 	TextRender()->TextColor(1.0f, 1.0f, 1.0f, 1.0f);
 }

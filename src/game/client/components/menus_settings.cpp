@@ -18,6 +18,8 @@
 #include <game/localization.h>
 
 #include <algorithm>
+#include <cmath>
+#include <map>
 
 void CMenus::SetNeedSendInfo()
 {
@@ -176,15 +178,163 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 	};
 
 	static int s_Page = 0;
-	static CButtonContainer s_aPageButtons[3];
-	static const char *s_apPages[] = {"Эффекты", "Chat Wheel", "HUD и темы"};
-	NextLine();
-	for(int i = 0; i < 3; i++)
+	static const char *s_apPages[] = {"Эффекты", "Chat Wheel", "HUD и темы", "Чат", "Visual Lab"};
+	// клик определяем по моменту нажатия кнопки мыши
+	static bool s_WasDown = false;
+	const bool Down = Ui()->MouseButton(0);
+	const bool Clicked = Down && !s_WasDown;
+	s_WasDown = Down;
+
+	// переключатель с плавно бегающим кружком
+	static std::map<const int *, float> s_Anim;
+	const auto Toggle = [&](int *pValue, const char *pName, const CUIRect &Row) {
+		if(Clicked && Ui()->MouseInside(&Row))
+			*pValue ^= 1;
+		float &Anim = s_Anim.try_emplace(pValue, (float)*pValue).first->second;
+		const float Step = Client()->RenderFrameTime() * 8.0f;
+		Anim = std::clamp(Anim + (*pValue ? Step : -Step), 0.0f, 1.0f);
+
+		CUIRect Text, Switch;
+		Row.VSplitRight(40.0f, &Text, &Switch);
+		Switch.HMargin(3.0f, &Switch);
+		Ui()->DoLabel(&Text, pName, 13.0f, TEXTALIGN_ML);
+		Switch.Draw(ColorRGBA(0.25f + 0.3f * Anim, 0.22f, 0.32f + 0.6f * Anim, 0.95f), IGraphics::CORNER_ALL, Switch.h / 2.0f);
+		CUIRect Knob = {Switch.x + 2.0f + Anim * (Switch.w - Switch.h), Switch.y + 2.0f, Switch.h - 4.0f, Switch.h - 4.0f};
+		Knob.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f), IGraphics::CORNER_ALL, Knob.h / 2.0f);
+	};
+
+	// боковое меню
+	CUIRect Side;
+	MainView.VSplitLeft(140.0f, &Side, &MainView);
+	MainView.VSplitLeft(12.0f, nullptr, &MainView);
+	Side.Draw(ColorRGBA(0.08f, 0.04f, 0.16f, 0.8f), IGraphics::CORNER_ALL, 10.0f);
+	Side.Margin(8.0f, &Side);
+	for(int i = 0; i < 5; i++)
 	{
-		Line.VSplitLeft(130.0f, &Button, &Line);
-		Line.VSplitLeft(6.0f, nullptr, &Line);
-		if(DoButton_Menu(&s_aPageButtons[i], s_apPages[i], s_Page == i, &Button))
+		Side.HSplitTop(30.0f, &Button, &Side);
+		Side.HSplitTop(6.0f, nullptr, &Side);
+		if(Clicked && Ui()->MouseInside(&Button))
 			s_Page = i;
+		if(s_Page == i || Ui()->MouseInside(&Button))
+			Button.Draw(ColorRGBA(0.55f, 0.25f, 0.95f, s_Page == i ? 0.8f : 0.3f), IGraphics::CORNER_ALL, 8.0f);
+		Ui()->DoLabel(&Button, s_apPages[i], 13.0f, TEXTALIGN_MC);
+	}
+
+	if(s_Page == 4)
+	{
+		NextLine();
+		Ui()->DoLabel(&Line, "Visual Lab", 20.0f, TEXTALIGN_ML);
+
+		CUIRect Preview;
+		MainView.HSplitTop(230.0f, &Preview, &MainView);
+		MainView.HSplitTop(8.0f, nullptr, &MainView);
+		Preview.Draw(ColorRGBA(0.06f, 0.03f, 0.13f, 0.95f), IGraphics::CORNER_ALL, 10.0f);
+
+		static const ColorRGBA s_aThemes[] = {
+			ColorRGBA(0.1f, 1.0f, 0.7f), ColorRGBA(0.6f, 0.3f, 1.0f), ColorRGBA(0.1f, 0.6f, 1.0f),
+			ColorRGBA(0.05f, 0.05f, 0.05f), ColorRGBA(1.0f, 1.0f, 1.0f)};
+		const ColorRGBA Color = g_Config.m_ClFxCustomColor ?
+						color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClFxHue / 360.0f, 0.9f, 0.6f)) :
+						s_aThemes[g_Config.m_ClFxTheme];
+
+		// тестовый персонаж бегает по восьмёрке
+		const float Time = Client()->LocalTime();
+		const auto PathAt = [&](float T) {
+			return vec2(Preview.x + Preview.w / 2.0f + std::sin(T * 1.8f) * Preview.w * 0.36f,
+				Preview.y + Preview.h / 2.0f + std::sin(T * 3.6f) * Preview.h * 0.25f);
+		};
+		const vec2 Pos = PathAt(Time);
+		const float Life = g_Config.m_ClFxTrailLength / 100.0f;
+
+		Graphics()->TextureClear();
+		Graphics()->QuadsBegin();
+		if(g_Config.m_ClFxTrail)
+		{
+			const int Num = (int)(Life * 60.0f);
+			for(int i = Num; i > 0; i--)
+			{
+				const float Fade = 1.0f - i / (float)Num;
+				const vec2 Point = PathAt(Time - i / 60.0f);
+				Graphics()->SetColor(Color.r, Color.g, Color.b, 0.4f * Fade);
+				if(g_Config.m_ClFxTrailStyle == 0)
+					Graphics()->DrawCircle(Point.x, Point.y, 7.0f * Fade, 16);
+				else if(g_Config.m_ClFxTrailStyle == 1)
+				{
+					if(i % 4 == 0)
+						Graphics()->DrawCircle(Point.x, Point.y, 4.0f * Fade, 12);
+				}
+				else
+				{
+					const vec2 Prev = PathAt(Time - (i + 1) / 60.0f);
+					const vec2 Side = normalize(vec2(Prev.y - Point.y, Point.x - Prev.x)) * (3.0f * Fade);
+					const IGraphics::CFreeformItem Quad(
+						Prev.x + Side.x, Prev.y + Side.y, Prev.x - Side.x, Prev.y - Side.y,
+						Point.x + Side.x, Point.y + Side.y, Point.x - Side.x, Point.y - Side.y);
+					Graphics()->QuadsDrawFreeform(&Quad, 1);
+				}
+			}
+		}
+		if(g_Config.m_ClFxGlow)
+		{
+			for(int Ring = 0; Ring < 5; Ring++)
+			{
+				Graphics()->SetColor(Color.r, Color.g, Color.b, 0.07f);
+				Graphics()->DrawCircle(Pos.x, Pos.y, 14.0f + Ring * 4.0f, 32);
+			}
+		}
+		if(g_Config.m_ClFxMoveDots)
+		{
+			for(int i = 0; i < 8; i++)
+			{
+				const float Age = std::fmod(Time * 2.0f + i / 8.0f, 1.0f);
+				const vec2 Point = PathAt(Time - Age * 0.5f) + vec2(0.0f, 10.0f + Age * 18.0f);
+				Graphics()->SetColor(Color.r, Color.g, Color.b, 0.8f * (1.0f - Age));
+				Graphics()->DrawCircle(Point.x, Point.y, 3.0f * (1.0f - Age) + 1.0f, 8);
+			}
+		}
+		Graphics()->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+		Graphics()->DrawCircle(Pos.x, Pos.y, 11.0f, 32);
+		Graphics()->QuadsEnd();
+
+		NextLine();
+		Line.VSplitLeft(200.0f, &Button, &Line);
+		Toggle(&g_Config.m_ClFxTrail, "След", Button);
+		Line.VSplitLeft(30.0f, nullptr, &Line);
+		Line.VSplitLeft(200.0f, &Button, &Line);
+		Toggle(&g_Config.m_ClFxGlow, "Свечение", Button);
+		NextLine();
+		Line.VSplitLeft(200.0f, &Button, &Line);
+		Toggle(&g_Config.m_ClFxMoveDots, "Частицы", Button);
+		Line.VSplitLeft(30.0f, nullptr, &Line);
+		Line.VSplitLeft(200.0f, &Button, &Line);
+		Toggle(&g_Config.m_ClFxCustomColor, "Свой цвет", Button);
+		NextLine();
+		Ui()->DoScrollbarOption(&g_Config.m_ClFxTrailLength, &g_Config.m_ClFxTrailLength, &Line, "Длина следа", 10, 100);
+		NextLine();
+		Ui()->DoScrollbarOption(&g_Config.m_ClFxTrailStyle, &g_Config.m_ClFxTrailStyle, &Line, "Стиль следа", 0, 2);
+		NextLine();
+		Ui()->DoScrollbarOption(&g_Config.m_ClFxHue, &g_Config.m_ClFxHue, &Line, "Оттенок своего цвета", 0, 360);
+		return;
+	}
+
+	if(s_Page == 3)
+	{
+		NextLine();
+		Ui()->DoLabel(&Line, "Оформление чата", 20.0f, TEXTALIGN_ML);
+		NextLine();
+		Line.VSplitLeft(300.0f, &Button, nullptr);
+		Toggle(&g_Config.m_ClFxChat, "Анимации и цветные ники", Button);
+
+		static CButtonContainer s_PurpleButton, s_DefaultButton;
+		NextLine();
+		Line.VSplitLeft(180.0f, &Button, &Line);
+		if(DoButton_Menu(&s_PurpleButton, "Фиолетовый фон", 0, &Button))
+			g_Config.m_ClChatBackgroundColor = ColorHSLA(0.74f, 0.6f, 0.12f, 0.75f).Pack(true);
+		Line.VSplitLeft(6.0f, nullptr, &Line);
+		Line.VSplitLeft(180.0f, &Button, &Line);
+		if(DoButton_Menu(&s_DefaultButton, "Стандартный фон", 0, &Button))
+			g_Config.m_ClChatBackgroundColor = 201326592;
+		return;
 	}
 
 	if(s_Page == 2)
@@ -216,9 +366,11 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 			const CMyHud::SElement Item = CMyHud::Element(i);
 			if(i == 4)
 				NextLine();
-			Line.VSplitLeft(120.0f, &Button, &Line);
-			if(DoButton_CheckBox(Item.m_pShow, Item.m_pName, *Item.m_pShow, &Button))
-				*Item.m_pShow ^= 1;
+			if(i % 2 == 0 && i != 0 && i != 4)
+				NextLine();
+			Line.VSplitLeft(150.0f, &Button, &Line);
+			Line.VSplitLeft(30.0f, nullptr, &Line);
+			Toggle(Item.m_pShow, Item.m_pName, Button);
 		}
 		NextLine();
 		Ui()->DoScrollbarOption(&g_Config.m_ClMyHudSize, &g_Config.m_ClMyHudSize, &Line, "Размер", 8, 30);
@@ -287,19 +439,19 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 	}
 
 	NextLine();
-	if(DoButton_CheckBox(&g_Config.m_ClFxTrail, "След за персонажем", g_Config.m_ClFxTrail, &Line))
-		g_Config.m_ClFxTrail ^= 1;
+	Line.VSplitLeft(300.0f, &Button, nullptr);
+	Toggle(&g_Config.m_ClFxTrail, "След за персонажем", Button);
 
 	NextLine();
 	Ui()->DoScrollbarOption(&g_Config.m_ClFxTrailLength, &g_Config.m_ClFxTrailLength, &Line, "Длина следа", 10, 100);
 
 	NextLine();
-	if(DoButton_CheckBox(&g_Config.m_ClFxGlow, "Свечение персонажа", g_Config.m_ClFxGlow, &Line))
-		g_Config.m_ClFxGlow ^= 1;
+	Line.VSplitLeft(300.0f, &Button, nullptr);
+	Toggle(&g_Config.m_ClFxGlow, "Свечение персонажа", Button);
 
 	NextLine();
-	if(DoButton_CheckBox(&g_Config.m_ClFxOthers, "Эффекты у других игроков", g_Config.m_ClFxOthers, &Line))
-		g_Config.m_ClFxOthers ^= 1;
+	Line.VSplitLeft(300.0f, &Button, nullptr);
+	Toggle(&g_Config.m_ClFxOthers, "Эффекты у других игроков", Button);
 
 	NextLine();
 	Ui()->DoLabel(&Line, "Цветовая тема", 14.0f, TEXTALIGN_ML);
@@ -316,6 +468,37 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 			g_Config.m_ClFxTheme = i;
 	}
 
+	NextLine();
+	Line.VSplitLeft(300.0f, &Button, nullptr);
+	Toggle(&g_Config.m_ClFxMoveDots, "Частицы при беге", Button);
+	NextLine();
+	Line.VSplitLeft(300.0f, &Button, nullptr);
+	Toggle(&g_Config.m_ClFxLandDots, "Частицы при приземлении", Button);
+
+	static CButtonContainer s_aStyles[3];
+	static const char *s_apStyles[] = {"Плавный", "Точки", "Линия"};
+	NextLine();
+	Line.VSplitLeft(100.0f, &Label, &Line);
+	Ui()->DoLabel(&Label, "Стиль следа", 13.0f, TEXTALIGN_ML);
+	for(int i = 0; i < 3; i++)
+	{
+		Line.VSplitLeft(90.0f, &Button, &Line);
+		Line.VSplitLeft(6.0f, nullptr, &Line);
+		if(DoButton_Menu(&s_aStyles[i], s_apStyles[i], g_Config.m_ClFxTrailStyle == i, &Button))
+			g_Config.m_ClFxTrailStyle = i;
+	}
+
+	NextLine();
+	Line.VSplitLeft(300.0f, &Button, nullptr);
+	Toggle(&g_Config.m_ClFxCustomColor, "Свой цвет эффектов", Button);
+	if(g_Config.m_ClFxCustomColor)
+	{
+		NextLine();
+		Line.VSplitRight(30.0f, &Line, &Label);
+		Ui()->DoScrollbarOption(&g_Config.m_ClFxHue, &g_Config.m_ClFxHue, &Line, "Оттенок", 0, 360);
+		Label.Draw(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClFxHue / 360.0f, 0.9f, 0.6f)), IGraphics::CORNER_ALL, 6.0f);
+	}
+
 	static CButtonContainer s_ResetButton;
 	NextLine();
 	Line.VSplitLeft(180.0f, &Button, nullptr);
@@ -326,6 +509,11 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 		g_Config.m_ClFxGlow = 1;
 		g_Config.m_ClFxOthers = 0;
 		g_Config.m_ClFxTheme = 0;
+		g_Config.m_ClFxMoveDots = 1;
+		g_Config.m_ClFxLandDots = 1;
+		g_Config.m_ClFxTrailStyle = 0;
+		g_Config.m_ClFxCustomColor = 0;
+		g_Config.m_ClFxHue = 270;
 	}
 }
 

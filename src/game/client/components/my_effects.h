@@ -26,6 +26,21 @@ private:
 		int m_Num = 0;
 	};
 	STrail m_aTrails[MAX_CLIENTS];
+
+	// свой простой пул частиц, старые затираются новыми
+	static constexpr int MAX_DOTS = 512;
+	struct SDot
+	{
+		vec2 m_Pos;
+		vec2 m_Vel;
+		float m_Life = 0.0f;
+	};
+	SDot m_aDots[MAX_DOTS];
+	int m_NextDot = 0;
+	bool m_aGrounded[MAX_CLIENTS] = {};
+	float m_aRunTimer[MAX_CLIENTS] = {};
+
+	void SpawnDot(vec2 Pos, vec2 Vel, float Life);
 };
 
 #endif
