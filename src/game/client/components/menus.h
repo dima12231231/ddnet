@@ -596,6 +596,9 @@ protected:
 	// found in menus_settings_player.cpp
 	void RenderSettingsPlayer(CUIRect MainView);
 
+	// found in menus_settings.cpp
+	void RenderSettingsMyClient(CUIRect MainView);
+
 	// found in menus_settings_sound.cpp
 	void RenderSettingsSound(CUIRect MainView);
 
@@ -717,6 +720,7 @@ public:
 		SETTINGS_DDNET,
 		SETTINGS_ASSETS,
 		SETTINGS_CREDITS,
+		SETTINGS_MY_CLIENT,
 
 		SETTINGS_LENGTH,
 	};

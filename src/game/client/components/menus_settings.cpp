@@ -51,7 +51,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 		Localize("Sound"),
 		Localize("DDNet"),
 		Localize("Assets"),
-		Localize("Credits")};
+		Localize("Credits"),
+		"My Client"};
 	static CButtonContainer s_aTabButtons[SETTINGS_LENGTH];
 
 	for(int i = 0; i < SETTINGS_LENGTH; i++)
@@ -120,6 +121,11 @@ void CMenus::RenderSettings(CUIRect MainView)
 		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_CREDITS);
 		RenderSettingsCredits(MainView);
 	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_MY_CLIENT)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_DDNET);
+		RenderSettingsMyClient(MainView);
+	}
 	else
 	{
 		dbg_assert_failed("ui_settings_page invalid");
@@ -153,6 +159,60 @@ void CMenus::RenderSettings(CUIRect MainView)
 				Client()->Restart();
 			}
 		}
+	}
+}
+
+void CMenus::RenderSettingsMyClient(CUIRect MainView)
+{
+	CUIRect Line, Button;
+	const auto NextLine = [&]() {
+		MainView.HSplitTop(24.0f, &Line, &MainView);
+		MainView.HSplitTop(6.0f, nullptr, &MainView);
+	};
+
+	NextLine();
+	Ui()->DoLabel(&Line, "Визуальные эффекты", 20.0f, TEXTALIGN_ML);
+
+	NextLine();
+	if(DoButton_CheckBox(&g_Config.m_ClFxTrail, "След за персонажем", g_Config.m_ClFxTrail, &Line))
+		g_Config.m_ClFxTrail ^= 1;
+
+	NextLine();
+	Ui()->DoScrollbarOption(&g_Config.m_ClFxTrailLength, &g_Config.m_ClFxTrailLength, &Line, "Длина следа", 10, 100);
+
+	NextLine();
+	if(DoButton_CheckBox(&g_Config.m_ClFxGlow, "Свечение персонажа", g_Config.m_ClFxGlow, &Line))
+		g_Config.m_ClFxGlow ^= 1;
+
+	NextLine();
+	if(DoButton_CheckBox(&g_Config.m_ClFxOthers, "Эффекты у других игроков", g_Config.m_ClFxOthers, &Line))
+		g_Config.m_ClFxOthers ^= 1;
+
+	NextLine();
+	Ui()->DoLabel(&Line, "Цветовая тема", 14.0f, TEXTALIGN_ML);
+
+	static const char *s_apThemes[] = {"Dark Neon", "Midnight Purple", "Cyber Blue", "Minimal Black", "Clean White"};
+	static CButtonContainer s_aThemeButtons[5];
+	NextLine();
+	const float Width = Line.w / 5.0f;
+	for(int i = 0; i < 5; i++)
+	{
+		Line.VSplitLeft(Width, &Button, &Line);
+		Button.VMargin(3.0f, &Button);
+		if(DoButton_Menu(&s_aThemeButtons[i], s_apThemes[i], g_Config.m_ClFxTheme == i, &Button))
+			g_Config.m_ClFxTheme = i;
+	}
+
+	static CButtonContainer s_ResetButton;
+	NextLine();
+	Line.VSplitLeft(180.0f, &Button, nullptr);
+	if(DoButton_Menu(&s_ResetButton, "Сбросить эффекты", 0, &Button))
+	{
+		g_Config.m_ClFxTrail = 1;
+		g_Config.m_ClFxTrailLength = 40;
+		g_Config.m_ClFxGlow = 1;
+		g_Config.m_ClFxOthers = 0;
+		g_Config.m_ClFxTheme = 0;
 	}
 }
 

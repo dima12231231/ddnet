@@ -2732,6 +2732,8 @@ if(CLIENT)
     components/menus_start.h
     components/motd.cpp
     components/motd.h
+    components/my_effects.cpp
+    components/my_effects.h
     components/multiview.cpp
     components/multiview.h
     components/nameplates.cpp
