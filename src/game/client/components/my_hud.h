@@ -6,7 +6,7 @@
 class CMyHud : public CComponent
 {
 public:
-	static constexpr int NUM_ELEMENTS = 4;
+	static constexpr int NUM_ELEMENTS = 7;
 
 	struct SElement
 	{
@@ -22,6 +22,8 @@ public:
 
 private:
 	float m_FrameTime = 0.01f;
+	float m_aFade[NUM_ELEMENTS] = {};
+	float m_ShownSpeed = 0.0f;
 };
 
 #endif

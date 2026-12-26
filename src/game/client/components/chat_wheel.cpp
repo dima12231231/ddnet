@@ -100,16 +100,16 @@ void CChatWheel::OnRender()
 
 	Graphics()->TextureClear();
 	Graphics()->QuadsBegin();
-	Graphics()->SetColor(0.0f, 0.0f, 0.0f, 0.45f * m_Anim);
+	Graphics()->SetColor(0.08f, 0.04f, 0.16f, 0.8f * m_Anim);
 	Graphics()->DrawCircle(Center.x, Center.y, 190.0f * m_Anim, 64);
 	for(int i = 0; i < Num; i++)
 	{
 		const float Angle = 2.0f * pi * i / Num - pi / 2.0f;
 		const vec2 Pos = Center + vec2(std::cos(Angle), std::sin(Angle)) * 130.0f * m_Anim;
 		if(i == Current)
-			Graphics()->SetColor(0.2f, 0.7f, 1.0f, 0.7f * m_Anim);
+			Graphics()->SetColor(0.55f, 0.25f, 0.95f, 0.9f * m_Anim);
 		else
-			Graphics()->SetColor(1.0f, 1.0f, 1.0f, 0.12f * m_Anim);
+			Graphics()->SetColor(0.6f, 0.45f, 0.9f, 0.18f * m_Anim);
 		Graphics()->DrawCircle(Pos.x, Pos.y, 38.0f * m_Anim, 32);
 	}
 	Graphics()->QuadsEnd();

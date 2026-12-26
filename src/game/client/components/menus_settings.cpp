@@ -214,6 +214,8 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 		for(int i = 0; i < CMyHud::NUM_ELEMENTS; i++)
 		{
 			const CMyHud::SElement Item = CMyHud::Element(i);
+			if(i == 4)
+				NextLine();
 			Line.VSplitLeft(120.0f, &Button, &Line);
 			if(DoButton_CheckBox(Item.m_pShow, Item.m_pName, *Item.m_pShow, &Button))
 				*Item.m_pShow ^= 1;
