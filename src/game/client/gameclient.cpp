@@ -152,6 +152,7 @@ void CGameClient::OnConsoleInit()
 					      &m_FreezeBars,
 					      &m_DamageInd,
 					      &m_Hud,
+					      &m_MyHud,
 					      &m_Spectator,
 					      &m_Emoticon,
 					      &m_ChatWheel,

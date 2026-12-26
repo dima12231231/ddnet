@@ -3,6 +3,7 @@
 #include "menus.h"
 
 #include <base/dbg.h>
+#include <base/color.h>
 #include <base/math.h>
 #include <base/str.h>
 
@@ -15,6 +16,8 @@
 #include <game/client/gameclient.h>
 #include <game/client/ui.h>
 #include <game/localization.h>
+
+#include <algorithm>
 
 void CMenus::SetNeedSendInfo()
 {
@@ -173,15 +176,79 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 	};
 
 	static int s_Page = 0;
-	static CButtonContainer s_aPageButtons[2];
-	static const char *s_apPages[] = {"Эффекты", "Chat Wheel"};
+	static CButtonContainer s_aPageButtons[3];
+	static const char *s_apPages[] = {"Эффекты", "Chat Wheel", "HUD и темы"};
 	NextLine();
-	for(int i = 0; i < 2; i++)
+	for(int i = 0; i < 3; i++)
 	{
-		Line.VSplitLeft(150.0f, &Button, &Line);
+		Line.VSplitLeft(130.0f, &Button, &Line);
 		Line.VSplitLeft(6.0f, nullptr, &Line);
 		if(DoButton_Menu(&s_aPageButtons[i], s_apPages[i], s_Page == i, &Button))
 			s_Page = i;
+	}
+
+	if(s_Page == 2)
+	{
+		static CButtonContainer s_aMenuThemes[5];
+		static const char *s_apNames[] = {"Dark Neon", "Purple", "Cyber Blue", "Black", "White"};
+		const ColorHSLA aColors[5] = {
+			ColorHSLA(0.45f, 0.8f, 0.2f, 0.7f),
+			ColorHSLA(0.74f, 0.6f, 0.22f, 0.7f),
+			ColorHSLA(0.58f, 0.8f, 0.28f, 0.7f),
+			ColorHSLA(0.0f, 0.0f, 0.05f, 0.85f),
+			ColorHSLA(0.0f, 0.0f, 0.65f, 0.6f)};
+		NextLine();
+		Ui()->DoLabel(&Line, "Тема меню", 14.0f, TEXTALIGN_ML);
+		NextLine();
+		const float ThemeWidth = Line.w / 5.0f;
+		for(int i = 0; i < 5; i++)
+		{
+			Line.VSplitLeft(ThemeWidth, &Button, &Line);
+			Button.VMargin(3.0f, &Button);
+			const unsigned Packed = aColors[i].Pack(true);
+			if(DoButton_Menu(&s_aMenuThemes[i], s_apNames[i], g_Config.m_UiColor == Packed, &Button))
+				g_Config.m_UiColor = Packed;
+		}
+
+		NextLine();
+		for(int i = 0; i < CMyHud::NUM_ELEMENTS; i++)
+		{
+			const CMyHud::SElement Item = CMyHud::Element(i);
+			Line.VSplitLeft(120.0f, &Button, &Line);
+			if(DoButton_CheckBox(Item.m_pShow, Item.m_pName, *Item.m_pShow, &Button))
+				*Item.m_pShow ^= 1;
+		}
+		NextLine();
+		Ui()->DoScrollbarOption(&g_Config.m_ClMyHudSize, &g_Config.m_ClMyHudSize, &Line, "Размер", 8, 30);
+		NextLine();
+		Ui()->DoScrollbarOption(&g_Config.m_ClMyHudAlpha, &g_Config.m_ClMyHudAlpha, &Line, "Прозрачность", 20, 100);
+		NextLine();
+		Ui()->DoLabel(&Line, "Перетащите элементы мышью на макете экрана:", 14.0f, TEXTALIGN_ML);
+
+		CUIRect Preview;
+		MainView.HSplitTop(200.0f, &Preview, &MainView);
+		Preview.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.4f), IGraphics::CORNER_ALL, 8.0f);
+
+		static int s_Dragged = -1;
+		if(!Ui()->MouseButton(0))
+			s_Dragged = -1;
+		for(int i = 0; i < CMyHud::NUM_ELEMENTS; i++)
+		{
+			const CMyHud::SElement Item = CMyHud::Element(i);
+			if(!*Item.m_pShow)
+				continue;
+			CUIRect Box = {Preview.x + Preview.w * *Item.m_pX / 100.0f, Preview.y + Preview.h * *Item.m_pY / 100.0f, 64.0f, 16.0f};
+			if(s_Dragged < 0 && Ui()->MouseButton(0) && Ui()->MouseInside(&Box))
+				s_Dragged = i;
+			if(s_Dragged == i)
+			{
+				*Item.m_pX = std::clamp((int)((Ui()->MouseX() - 32.0f - Preview.x) / Preview.w * 100.0f), 0, 88);
+				*Item.m_pY = std::clamp((int)((Ui()->MouseY() - 8.0f - Preview.y) / Preview.h * 100.0f), 0, 92);
+			}
+			Box.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, s_Dragged == i ? 0.5f : 0.25f), IGraphics::CORNER_ALL, 4.0f);
+			Ui()->DoLabel(&Box, Item.m_pName, 10.0f, TEXTALIGN_MC);
+		}
+		return;
 	}
 
 	if(s_Page == 1)

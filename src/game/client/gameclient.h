@@ -58,6 +58,7 @@
 #include "components/menus.h"
 #include "components/motd.h"
 #include "components/my_effects.h"
+#include "components/my_hud.h"
 #include "components/multiview.h"
 #include "components/nameplates.h"
 #include "components/particles.h"
@@ -186,6 +187,7 @@ public:
 	CPlayers m_Players;
 	CMyEffects m_MyEffects;
 	CChatWheel m_ChatWheel;
+	CMyHud m_MyHud;
 	CNamePlates m_NamePlates;
 	CFreezeBars m_FreezeBars;
 	CItems m_Items;
