@@ -2738,6 +2738,8 @@ if(CLIENT)
     components/chat_wheel.h
     components/my_hud.cpp
     components/my_hud.h
+    components/my_night.cpp
+    components/my_night.h
     components/multiview.cpp
     components/multiview.h
     components/nameplates.cpp

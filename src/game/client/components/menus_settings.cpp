@@ -183,6 +183,7 @@ namespace
 		int m_Page;
 	};
 	const SProfileInt PROFILE_INTS[] = {
+		{&g_Config.m_ClFxNight, 0, 1, 0, 5},
 		{&g_Config.m_ClFxTrail, 0, 1, 1, 0},
 		{&g_Config.m_ClFxTrailLength, 10, 100, 40, 0},
 		{&g_Config.m_ClFxGlow, 0, 1, 1, 0},
@@ -232,7 +233,7 @@ namespace
 		unsigned m_ChatColor;
 		char m_aaMessages[8][128];
 	};
-	constexpr int PROFILE_MAGIC = 0x4D590002;
+	constexpr int PROFILE_MAGIC = 0x4D590003;
 }
 
 void CMenus::RenderSettingsMyClient(CUIRect MainView)
@@ -317,7 +318,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 			{"Цветовая тема эффектов", 0}, {"Расстояние до игроков", 0}, {"Сообщения Chat Wheel", 1},
 			{"Клавиша Chat Wheel", 1}, {"Спидометр и FPS", 2}, {"Пинг, время, таймер", 2},
 			{"Тема меню", 2}, {"Фон чата и цветные ники", 3}, {"Предпросмотр эффектов", 4},
-			{"Камера и зум", 5}, {"Сохранить или загрузить профиль", 6}};
+			{"Камера и зум", 5}, {"Ночь, луна и звёзды", 5}, {"Сохранить или загрузить профиль", 6}};
 		static CButtonContainer s_aFoundButtons[sizeof(s_aFound) / sizeof(s_aFound[0])];
 		int Shown = 0;
 		for(size_t i = 0; i < sizeof(s_aFound) / sizeof(s_aFound[0]); i++)
@@ -347,6 +348,9 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 		NextLine();
 		Line.VSplitLeft(300.0f, &Button, nullptr);
 		Toggle(&g_Config.m_ClDyncam, "Динамическая камера", Button);
+		NextLine();
+		Line.VSplitLeft(300.0f, &Button, nullptr);
+		Toggle(&g_Config.m_ClFxNight, "Ночь: луна и звёзды", Button);
 		NextLine();
 		Ui()->DoScrollbarOption(&g_Config.m_ClDyncamSmoothness, &g_Config.m_ClDyncamSmoothness, &Line, "Плавность камеры", 0, 100);
 		NextLine();

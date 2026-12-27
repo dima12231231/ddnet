@@ -821,6 +821,8 @@ MACRO_CONFIG_INT(ClFxCustomColor, cl_fx_custom_color, 0, 0, 1, CFGFLAG_CLIENT | 
 MACRO_CONFIG_INT(ClFxHue, cl_fx_hue, 270, 0, 360, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Own effect color hue")
 MACRO_CONFIG_INT(ClFxChat, cl_fx_chat, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Animated chat with colored names")
 MACRO_CONFIG_INT(ClFxIndicators, cl_fx_indicators, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show distance labels for visible players")
+MACRO_CONFIG_INT(ClFxNight, cl_fx_night, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Night sky with moon and stars")
+MACRO_CONFIG_INT(ClFxNightHidQuads, cl_fx_night_hid_quads, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Night mode has hidden the quads")
 MACRO_CONFIG_INT(ClWheelSectors, cl_wheel_sectors, 8, 4, 8, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Number of chat wheel sectors")
 MACRO_CONFIG_INT(ClMyHudSpeed, cl_myhud_speed, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show speed")
 MACRO_CONFIG_INT(ClMyHudSpeedX, cl_myhud_speed_x, 47, 0, 95, CFGFLAG_CLIENT | CFGFLAG_SAVE, "speed X in percent")
