@@ -28,8 +28,52 @@ CMyHud::SElement CMyHud::Element(int Index)
 	return aElements[Index];
 }
 
+// прячет интерфейс и потом возвращает прежние настройки, даже после перезапуска
+void CMyHud::UpdateScreenshotMode()
+{
+	if(g_Config.m_ClFxShot && !g_Config.m_ClFxShotActive)
+	{
+		g_Config.m_ClFxShotHud = g_Config.m_ClShowhud;
+		g_Config.m_ClFxShotChat = g_Config.m_ClShowChat;
+		g_Config.m_ClFxShotNames = g_Config.m_ClNamePlates;
+		g_Config.m_ClShowhud = 0;
+		g_Config.m_ClShowChat = 0;
+		g_Config.m_ClNamePlates = 0;
+		g_Config.m_ClFxShotActive = 1;
+	}
+	else if(!g_Config.m_ClFxShot && g_Config.m_ClFxShotActive)
+	{
+		g_Config.m_ClShowhud = g_Config.m_ClFxShotHud;
+		g_Config.m_ClShowChat = g_Config.m_ClFxShotChat;
+		g_Config.m_ClNamePlates = g_Config.m_ClFxShotNames;
+		g_Config.m_ClFxShotActive = 0;
+	}
+}
+
+void CMyHud::UpdateSession()
+{
+	const bool Online = Client()->State() == IClient::STATE_ONLINE;
+	if(Online && !m_WasOnline)
+		m_Session = SSession();
+	m_WasOnline = Online;
+	if(!Online)
+		return;
+
+	const float Delta = Client()->RenderFrameTime();
+	m_Session.m_Seconds += Delta;
+	if(GameClient()->m_Snap.m_pLocalCharacter)
+	{
+		const float Speed = length(GameClient()->m_PredictedChar.m_Vel) * 50.0f / 32.0f;
+		if(Speed > m_Session.m_MaxSpeed)
+			m_Session.m_MaxSpeed = Speed;
+		m_Session.m_Distance += Speed * Delta;
+	}
+}
+
 void CMyHud::OnRender()
 {
+	UpdateScreenshotMode();
+	UpdateSession();
 	m_FrameTime = m_FrameTime * 0.95f + Client()->RenderFrameTime() * 0.05f;
 
 	if(!g_Config.m_ClShowhud || (Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK))

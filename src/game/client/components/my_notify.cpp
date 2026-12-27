@@ -41,7 +41,12 @@ void CMyNotify::Add(const char *pText)
 	std::strftime(Entry.m_aClock, sizeof(Entry.m_aClock), "%H:%M", std::localtime(&Now));
 	Entry.m_Time = Client()->LocalTime();
 	if(str_find(pText, "finished in"))
+	{
 		Entry.m_Type = 2;
+		const int LocalId = GameClient()->m_Snap.m_LocalClientId;
+		if(LocalId >= 0 && str_startswith(pText, GameClient()->m_aClients[LocalId].m_aName))
+			GameClient()->m_MyHud.m_Session.m_Finishes++;
+	}
 	else if(str_find(pText, "joined the") || str_find(pText, "has left the"))
 		Entry.m_Type = 1;
 	else
@@ -53,7 +58,7 @@ void CMyNotify::Add(const char *pText)
 
 void CMyNotify::OnRender()
 {
-	if(!g_Config.m_ClFxNotify || (Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK))
+	if(!g_Config.m_ClFxNotify || g_Config.m_ClFxShot || (Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK))
 		return;
 
 	const CUIRect Screen = *Ui()->Screen();

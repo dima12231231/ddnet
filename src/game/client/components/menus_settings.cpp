@@ -249,7 +249,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 	};
 
 	static int s_Page = 0;
-	static const char *s_apPages[] = {"Эффекты", "Chat Wheel", "HUD и темы", "Чат", "Visual Lab", "Камера", "Профили", "Уведомления", "Пресеты"};
+	static const char *s_apPages[] = {"Эффекты", "Chat Wheel", "HUD и темы", "Чат", "Visual Lab", "Камера", "Профили", "Уведомления", "Пресеты", "Сессия", "Карта"};
 	// клик определяем по моменту нажатия кнопки мыши
 	static bool s_WasDown = false;
 	const bool Down = Ui()->MouseButton(0);
@@ -289,10 +289,10 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 	MainView.VSplitLeft(12.0f, nullptr, &MainView);
 	Side.Draw(ColorRGBA(0.08f, 0.04f, 0.16f, 0.8f), IGraphics::CORNER_ALL, 10.0f);
 	Side.Margin(8.0f, &Side);
-	for(int i = 0; i < 9; i++)
+	for(int i = 0; i < 11; i++)
 	{
-		Side.HSplitTop(30.0f, &Button, &Side);
-		Side.HSplitTop(6.0f, nullptr, &Side);
+		Side.HSplitTop(24.0f, &Button, &Side);
+		Side.HSplitTop(3.0f, nullptr, &Side);
 		if(Clicked && Ui()->MouseInside(&Button))
 			s_Page = i;
 		if(s_Page == i || Ui()->MouseInside(&Button))
@@ -331,7 +331,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 			{"Цветовая тема эффектов", 0}, {"Расстояние до игроков", 0}, {"Сообщения Chat Wheel", 1},
 			{"Клавиша Chat Wheel", 1}, {"Спидометр и FPS", 2}, {"Пинг, время, таймер", 2},
 			{"Тема меню", 2}, {"Фон чата и цветные ники", 3}, {"Предпросмотр эффектов", 4},
-			{"Камера и зум", 5}, {"Уведомления, звук и история", 7}, {"Пресеты HUD и эффектов", 8}, {"Ночь, луна и звёзды", 5}, {"Сохранить или загрузить профиль", 6}};
+			{"Камера и зум", 5}, {"Уведомления, звук и история", 7}, {"Пресеты HUD и эффектов", 8}, {"Статистика и режим скриншотов", 9}, {"Заметки и избранная карта", 10}, {"Ночь, луна и звёзды", 5}, {"Сохранить или загрузить профиль", 6}};
 		static CButtonContainer s_aFoundButtons[sizeof(s_aFound) / sizeof(s_aFound[0])];
 		int Shown = 0;
 		for(size_t i = 0; i < sizeof(s_aFound) / sizeof(s_aFound[0]); i++)
@@ -437,6 +437,110 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 				}
 				str_format(s_aStatus, sizeof(s_aStatus), Ok ? "%s загружен" : "%s пуст или не читается", aName);
 			}
+		}
+		NextLine();
+		Ui()->DoLabel(&Line, s_aStatus, 14.0f, TEXTALIGN_ML);
+		return;
+	}
+
+	if(s_Page == 9)
+	{
+		NextLine();
+		Ui()->DoLabel(&Line, "Текущая сессия", 20.0f, TEXTALIGN_ML);
+		const CMyHud::SSession &Session = GameClient()->m_MyHud.m_Session;
+		char aaRows[4][64];
+		str_format(aaRows[0], sizeof(aaRows[0]), "Время на сервере: %d мин %02d с", (int)Session.m_Seconds / 60, (int)Session.m_Seconds % 60);
+		str_format(aaRows[1], sizeof(aaRows[1]), "Максимальная скорость: %.1f т/с", Session.m_MaxSpeed);
+		str_format(aaRows[2], sizeof(aaRows[2]), "Пройдено: %d тайлов", (int)Session.m_Distance);
+		str_format(aaRows[3], sizeof(aaRows[3]), "Ваших финишей: %d", Session.m_Finishes);
+		for(const auto &aRow : aaRows)
+		{
+			NextLine();
+			Ui()->DoLabel(&Line, aRow, 14.0f, TEXTALIGN_ML);
+		}
+
+		NextLine();
+		Ui()->DoLabel(&Line, "Режим скриншотов", 20.0f, TEXTALIGN_ML);
+		NextLine();
+		Line.VSplitLeft(300.0f, &Button, nullptr);
+		Toggle(&g_Config.m_ClFxShot, "Скрыть HUD, чат и ники", Button);
+		NextLine();
+		Ui()->DoLabel(&Line, "Закройте меню и сделайте снимок. Потом выключите режим здесь.", 12.0f, TEXTALIGN_ML);
+		return;
+	}
+
+	if(s_Page == 10)
+	{
+		NextLine();
+		Ui()->DoLabel(&Line, "Карта", 20.0f, TEXTALIGN_ML);
+		if(Client()->State() != IClient::STATE_ONLINE)
+		{
+			NextLine();
+			Ui()->DoLabel(&Line, "Зайдите на сервер, чтобы увидеть карту.", 14.0f, TEXTALIGN_ML);
+			return;
+		}
+
+		static char s_aLoadedMap[128] = "";
+		static char s_aFile[160] = "";
+		static int s_Favorite = 0;
+		static CLineInputBuffered<256> s_Note;
+		static char s_aStatus[64] = "";
+
+		const char *pMap = Client()->ServerInfo().m_aMap;
+		if(str_comp(pMap, s_aLoadedMap) != 0)
+		{
+			// новая карта: читаем её заметку
+			str_copy(s_aLoadedMap, pMap, sizeof(s_aLoadedMap));
+			char aSafe[128];
+			str_copy(aSafe, pMap, sizeof(aSafe));
+			for(char *p = aSafe; *p; p++)
+			{
+				if(*p == '/' || *p == '\\' || *p == ':')
+					*p = '_';
+			}
+			str_format(s_aFile, sizeof(s_aFile), "mymap_%s.txt", aSafe);
+			s_Favorite = 0;
+			s_Note.Clear();
+			s_aStatus[0] = '\0';
+			IOHANDLE File = Storage()->OpenFile(s_aFile, IOFLAG_READ, IStorage::TYPE_SAVE);
+			if(File)
+			{
+				char aData[258] = {};
+				const unsigned Size = io_read(File, aData, sizeof(aData) - 1);
+				io_close(File);
+				if(Size > 0)
+				{
+					s_Favorite = aData[0] == '1';
+					s_Note.Set(aData + 1);
+				}
+			}
+		}
+
+		char aTitle[160];
+		str_format(aTitle, sizeof(aTitle), "%s%s", s_Favorite ? "★ " : "", pMap);
+		NextLine();
+		Ui()->DoLabel(&Line, aTitle, 16.0f, TEXTALIGN_ML);
+		NextLine();
+		Line.VSplitLeft(300.0f, &Button, nullptr);
+		Toggle(&s_Favorite, "Избранная карта", Button);
+		NextLine();
+		Ui()->DoLabel(&Line, "Заметка:", 14.0f, TEXTALIGN_ML);
+		NextLine();
+		Ui()->DoEditBox(&s_Note, &Line, 14.0f);
+
+		static CButtonContainer s_SaveNote;
+		NextLine();
+		Line.VSplitLeft(150.0f, &Button, nullptr);
+		if(PurpleButton(&s_SaveNote, "Сохранить", 0, &Button))
+		{
+			IOHANDLE File = Storage()->OpenFile(s_aFile, IOFLAG_WRITE, IStorage::TYPE_SAVE);
+			if(File)
+			{
+				io_write(File, s_Favorite ? "1" : "0", 1);
+				io_write(File, s_Note.GetString(), str_length(s_Note.GetString()));
+				io_close(File);
+			}
+			str_copy(s_aStatus, File ? "Сохранено" : "Ошибка записи", sizeof(s_aStatus));
 		}
 		NextLine();
 		Ui()->DoLabel(&Line, s_aStatus, 14.0f, TEXTALIGN_ML);

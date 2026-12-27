@@ -17,11 +17,25 @@ public:
 	};
 	static SElement Element(int Index);
 
+	// статистика с момента подключения к серверу
+	struct SSession
+	{
+		float m_Seconds = 0.0f;
+		float m_MaxSpeed = 0.0f; // тайлов в секунду
+		float m_Distance = 0.0f; // тайлов
+		int m_Finishes = 0;
+	};
+	SSession m_Session;
+
 	int Sizeof() const override { return sizeof(*this); }
 	void OnRender() override;
 
 private:
 	float m_FrameTime = 0.01f;
+	bool m_WasOnline = false;
+
+	void UpdateScreenshotMode();
+	void UpdateSession();
 	float m_aFade[NUM_ELEMENTS] = {};
 	float m_ShownSpeed = 0.0f;
 };
