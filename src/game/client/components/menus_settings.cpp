@@ -270,6 +270,15 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 		Knob.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f), IGraphics::CORNER_ALL, Knob.h / 2.0f);
 	};
 
+	// кнопки в фиолетовом стиле
+	const auto PurpleButton = [&](const void *, const char *pText, int Checked, const CUIRect *pRect) {
+		const bool Hovered = Ui()->MouseInside(pRect);
+		const float Alpha = Checked ? 0.95f : (Hovered ? 0.6f : 0.3f);
+		pRect->Draw(ColorRGBA(0.55f, 0.25f, 0.95f, Alpha), IGraphics::CORNER_ALL, 7.0f);
+		Ui()->DoLabel(pRect, pText, 12.0f, TEXTALIGN_MC);
+		return Clicked && Hovered;
+	};
+
 	// боковое меню
 	CUIRect Side;
 	MainView.VSplitLeft(140.0f, &Side, &MainView);
@@ -296,7 +305,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 	Side.HSplitTop(10.0f, nullptr, &Side);
 	static CButtonContainer s_SectionReset;
 	Side.HSplitTop(26.0f, &Button, &Side);
-	if(DoButton_Menu(&s_SectionReset, "Сбросить раздел", 0, &Button))
+	if(PurpleButton(&s_SectionReset, "Сбросить раздел", 0, &Button))
 	{
 		// Visual Lab меняет те же настройки, что и раздел эффектов
 		const int Page = s_Page == 4 ? 0 : s_Page;
@@ -327,7 +336,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 				continue;
 			NextLine();
 			Shown++;
-			if(DoButton_Menu(&s_aFoundButtons[i], s_aFound[i].m_pName, 0, &Line))
+			if(PurpleButton(&s_aFoundButtons[i], s_aFound[i].m_pName, 0, &Line))
 			{
 				s_Page = s_aFound[i].m_Page;
 				s_Search.Clear();
@@ -377,7 +386,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 			Line.VSplitLeft(100.0f, &Label, &Line);
 			Ui()->DoLabel(&Label, aName, 14.0f, TEXTALIGN_ML);
 			Line.VSplitLeft(120.0f, &Button, &Line);
-			if(DoButton_Menu(&s_aSaveButtons[Slot], "Сохранить", 0, &Button))
+			if(PurpleButton(&s_aSaveButtons[Slot], "Сохранить", 0, &Button))
 			{
 				SProfile Profile = {};
 				Profile.m_Magic = PROFILE_MAGIC;
@@ -399,7 +408,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 			}
 			Line.VSplitLeft(8.0f, nullptr, &Line);
 			Line.VSplitLeft(120.0f, &Button, &Line);
-			if(DoButton_Menu(&s_aLoadButtons[Slot], "Загрузить", 0, &Button))
+			if(PurpleButton(&s_aLoadButtons[Slot], "Загрузить", 0, &Button))
 			{
 				SProfile Profile = {};
 				bool Ok = false;
@@ -538,11 +547,11 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 		static CButtonContainer s_PurpleButton, s_DefaultButton;
 		NextLine();
 		Line.VSplitLeft(180.0f, &Button, &Line);
-		if(DoButton_Menu(&s_PurpleButton, "Фиолетовый фон", 0, &Button))
+		if(PurpleButton(&s_PurpleButton, "Фиолетовый фон", 0, &Button))
 			g_Config.m_ClChatBackgroundColor = ColorHSLA(0.74f, 0.6f, 0.12f, 0.75f).Pack(true);
 		Line.VSplitLeft(6.0f, nullptr, &Line);
 		Line.VSplitLeft(180.0f, &Button, &Line);
-		if(DoButton_Menu(&s_DefaultButton, "Стандартный фон", 0, &Button))
+		if(PurpleButton(&s_DefaultButton, "Стандартный фон", 0, &Button))
 			g_Config.m_ClChatBackgroundColor = 201326592;
 		return;
 	}
@@ -566,7 +575,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 			Line.VSplitLeft(ThemeWidth, &Button, &Line);
 			Button.VMargin(3.0f, &Button);
 			const unsigned Packed = aColors[i].Pack(true);
-			if(DoButton_Menu(&s_aMenuThemes[i], s_apNames[i], g_Config.m_UiColor == Packed, &Button))
+			if(PurpleButton(&s_aMenuThemes[i], s_apNames[i], g_Config.m_UiColor == Packed, &Button))
 				g_Config.m_UiColor = Packed;
 		}
 
@@ -642,7 +651,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 		{
 			Line.VSplitLeft(80.0f, &Button, &Line);
 			Line.VSplitLeft(6.0f, nullptr, &Line);
-			if(DoButton_Menu(&s_aKeyButtons[i], s_apKeys[i], 0, &Button))
+			if(PurpleButton(&s_aKeyButtons[i], s_apKeys[i], 0, &Button))
 				GameClient()->m_Binds.Bind(s_aKeys[i], "+chatwheel");
 		}
 		return;
@@ -674,7 +683,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 	{
 		Line.VSplitLeft(Width, &Button, &Line);
 		Button.VMargin(3.0f, &Button);
-		if(DoButton_Menu(&s_aThemeButtons[i], s_apThemes[i], g_Config.m_ClFxTheme == i, &Button))
+		if(PurpleButton(&s_aThemeButtons[i], s_apThemes[i], g_Config.m_ClFxTheme == i, &Button))
 			g_Config.m_ClFxTheme = i;
 	}
 
@@ -698,7 +707,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 	{
 		Line.VSplitLeft(90.0f, &Button, &Line);
 		Line.VSplitLeft(6.0f, nullptr, &Line);
-		if(DoButton_Menu(&s_aStyles[i], s_apStyles[i], g_Config.m_ClFxTrailStyle == i, &Button))
+		if(PurpleButton(&s_aStyles[i], s_apStyles[i], g_Config.m_ClFxTrailStyle == i, &Button))
 			g_Config.m_ClFxTrailStyle = i;
 	}
 
@@ -716,7 +725,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 	static CButtonContainer s_ResetButton;
 	NextLine();
 	Line.VSplitLeft(180.0f, &Button, nullptr);
-	if(DoButton_Menu(&s_ResetButton, "Сбросить эффекты", 0, &Button))
+	if(PurpleButton(&s_ResetButton, "Сбросить эффекты", 0, &Button))
 	{
 		g_Config.m_ClFxTrail = 1;
 		g_Config.m_ClFxTrailLength = 40;
