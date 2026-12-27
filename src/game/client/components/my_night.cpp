@@ -8,6 +8,7 @@
 #include <game/client/ui.h>
 
 #include <cmath>
+#include <cstdlib>
 
 void CMyNight::OnRender()
 {
@@ -67,6 +68,17 @@ void CMyNight::OnRender()
 	Graphics()->DrawCircle(MoonX - 13.0f, MoonY - 9.0f, 8.0f, 24);
 	Graphics()->DrawCircle(MoonX + 11.0f, MoonY + 13.0f, 11.0f, 24);
 	Graphics()->DrawCircle(MoonX + 16.0f, MoonY - 15.0f, 5.0f, 16);
+
+	// облака из полупрозрачных кругов медленно плывут по кругу
+	for(int i = 0; i < 7; i++)
+	{
+		const float Span = Screen.w + 300.0f;
+		const float X = std::fmod(i * 0.381966f * Span + Time * (4.0f + i), Span) - 150.0f;
+		const float Y = Screen.h * (0.55f + 0.07f * (i % 5));
+		Graphics()->SetColor(0.35f, 0.24f, 0.6f, 0.10f);
+		for(int p = 0; p < 7; p++)
+			Graphics()->DrawCircle(X + (p - 3) * 26.0f, Y - (p % 2) * 14.0f, 34.0f - std::abs(p - 3) * 4.0f, 32);
+	}
 
 	Graphics()->QuadsEnd();
 }
