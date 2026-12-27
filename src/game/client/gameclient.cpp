@@ -154,6 +154,7 @@ void CGameClient::OnConsoleInit()
 					      &m_DamageInd,
 					      &m_Hud,
 					      &m_MyHud,
+					      &m_MyNotify,
 					      &m_Spectator,
 					      &m_Emoticon,
 					      &m_ChatWheel,

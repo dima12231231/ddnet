@@ -60,6 +60,7 @@
 #include "components/my_effects.h"
 #include "components/my_hud.h"
 #include "components/my_night.h"
+#include "components/my_notify.h"
 #include "components/multiview.h"
 #include "components/nameplates.h"
 #include "components/particles.h"
@@ -190,6 +191,7 @@ public:
 	CChatWheel m_ChatWheel;
 	CMyHud m_MyHud;
 	CMyNight m_MyNight;
+	CMyNotify m_MyNotify;
 	CNamePlates m_NamePlates;
 	CFreezeBars m_FreezeBars;
 	CItems m_Items;

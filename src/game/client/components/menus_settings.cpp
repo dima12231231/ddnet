@@ -61,7 +61,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		Localize("DDNet"),
 		Localize("Assets"),
 		Localize("Credits"),
-		"My Client"};
+		"Customization Hub"};
 	static CButtonContainer s_aTabButtons[SETTINGS_LENGTH];
 
 	for(int i = 0; i < SETTINGS_LENGTH; i++)
@@ -183,6 +183,10 @@ namespace
 		int m_Page;
 	};
 	const SProfileInt PROFILE_INTS[] = {
+		{&g_Config.m_ClFxNotify, 0, 1, 1, 7},
+		{&g_Config.m_ClFxNotifySound, 0, 1, 0, 7},
+		{&g_Config.m_ClFxNotifyTime, 2, 15, 5, 7},
+		{&g_Config.m_ClFxNotifyHue, 0, 360, 270, 7},
 		{&g_Config.m_ClFxNight, 0, 1, 0, 5},
 		{&g_Config.m_ClFxTrail, 0, 1, 1, 0},
 		{&g_Config.m_ClFxTrailLength, 10, 100, 40, 0},
@@ -233,7 +237,7 @@ namespace
 		unsigned m_ChatColor;
 		char m_aaMessages[8][128];
 	};
-	constexpr int PROFILE_MAGIC = 0x4D590003;
+	constexpr int PROFILE_MAGIC = 0x4D590004;
 }
 
 void CMenus::RenderSettingsMyClient(CUIRect MainView)
@@ -245,7 +249,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 	};
 
 	static int s_Page = 0;
-	static const char *s_apPages[] = {"Эффекты", "Chat Wheel", "HUD и темы", "Чат", "Visual Lab", "Камера", "Профили"};
+	static const char *s_apPages[] = {"Эффекты", "Chat Wheel", "HUD и темы", "Чат", "Visual Lab", "Камера", "Профили", "Уведомления", "Пресеты"};
 	// клик определяем по моменту нажатия кнопки мыши
 	static bool s_WasDown = false;
 	const bool Down = Ui()->MouseButton(0);
@@ -285,7 +289,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 	MainView.VSplitLeft(12.0f, nullptr, &MainView);
 	Side.Draw(ColorRGBA(0.08f, 0.04f, 0.16f, 0.8f), IGraphics::CORNER_ALL, 10.0f);
 	Side.Margin(8.0f, &Side);
-	for(int i = 0; i < 7; i++)
+	for(int i = 0; i < 9; i++)
 	{
 		Side.HSplitTop(30.0f, &Button, &Side);
 		Side.HSplitTop(6.0f, nullptr, &Side);
@@ -327,7 +331,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 			{"Цветовая тема эффектов", 0}, {"Расстояние до игроков", 0}, {"Сообщения Chat Wheel", 1},
 			{"Клавиша Chat Wheel", 1}, {"Спидометр и FPS", 2}, {"Пинг, время, таймер", 2},
 			{"Тема меню", 2}, {"Фон чата и цветные ники", 3}, {"Предпросмотр эффектов", 4},
-			{"Камера и зум", 5}, {"Ночь, луна и звёзды", 5}, {"Сохранить или загрузить профиль", 6}};
+			{"Камера и зум", 5}, {"Уведомления, звук и история", 7}, {"Пресеты HUD и эффектов", 8}, {"Ночь, луна и звёзды", 5}, {"Сохранить или загрузить профиль", 6}};
 		static CButtonContainer s_aFoundButtons[sizeof(s_aFound) / sizeof(s_aFound[0])];
 		int Shown = 0;
 		for(size_t i = 0; i < sizeof(s_aFound) / sizeof(s_aFound[0]); i++)
@@ -436,6 +440,114 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 		}
 		NextLine();
 		Ui()->DoLabel(&Line, s_aStatus, 14.0f, TEXTALIGN_ML);
+		return;
+	}
+
+	if(s_Page == 8)
+	{
+		static char s_aApplied[64] = "";
+
+		NextLine();
+		Ui()->DoLabel(&Line, "Расположение HUD", 20.0f, TEXTALIGN_ML);
+		// для каждого элемента: показывать, x, y (порядок: скорость, FPS, пинг, время, таймер, сервер, зрители)
+		static const char *s_apHud[] = {"Стандарт", "Минимум", "Верхняя строка", "Стример"};
+		static const int s_aaaHud[4][CMyHud::NUM_ELEMENTS][3] = {
+			{{1, 47, 90}, {1, 2, 3}, {1, 2, 9}, {1, 2, 15}, {1, 68, 92}, {1, 68, 3}, {1, 82, 12}},
+			{{1, 47, 90}, {0, 2, 3}, {0, 2, 9}, {0, 2, 15}, {0, 68, 92}, {0, 68, 3}, {0, 82, 12}},
+			{{1, 47, 90}, {1, 20, 3}, {1, 30, 3}, {1, 40, 3}, {1, 50, 3}, {1, 60, 3}, {0, 82, 12}},
+			{{1, 47, 90}, {1, 2, 3}, {0, 2, 9}, {0, 2, 15}, {1, 45, 3}, {0, 68, 3}, {0, 82, 12}}};
+		static CButtonContainer s_aHudButtons[4];
+		NextLine();
+		for(int i = 0; i < 4; i++)
+		{
+			Line.VSplitLeft(115.0f, &Button, &Line);
+			Line.VSplitLeft(6.0f, nullptr, &Line);
+			if(PurpleButton(&s_aHudButtons[i], s_apHud[i], 0, &Button))
+			{
+				for(int e = 0; e < CMyHud::NUM_ELEMENTS; e++)
+				{
+					const CMyHud::SElement Item = CMyHud::Element(e);
+					*Item.m_pShow = s_aaaHud[i][e][0];
+					*Item.m_pX = s_aaaHud[i][e][1];
+					*Item.m_pY = s_aaaHud[i][e][2];
+				}
+				str_format(s_aApplied, sizeof(s_aApplied), "Применено: %s", s_apHud[i]);
+			}
+		}
+
+		NextLine();
+		Ui()->DoLabel(&Line, "Эффекты персонажа", 20.0f, TEXTALIGN_ML);
+		// след, свечение, частицы, стиль, длина, свой цвет, оттенок
+		static const char *s_apFx[] = {"Неон", "Комета", "Искры", "Выключить"};
+		static const int s_aaFx[4][7] = {
+			{1, 1, 0, 0, 30, 1, 275},
+			{1, 1, 0, 2, 80, 1, 200},
+			{1, 0, 1, 1, 50, 1, 40},
+			{0, 0, 0, 0, 40, 0, 270}};
+		static CButtonContainer s_aFxButtons[4];
+		NextLine();
+		for(int i = 0; i < 4; i++)
+		{
+			Line.VSplitLeft(115.0f, &Button, &Line);
+			Line.VSplitLeft(6.0f, nullptr, &Line);
+			if(PurpleButton(&s_aFxButtons[i], s_apFx[i], 0, &Button))
+			{
+				g_Config.m_ClFxTrail = s_aaFx[i][0];
+				g_Config.m_ClFxGlow = s_aaFx[i][1];
+				g_Config.m_ClFxMoveDots = s_aaFx[i][2];
+				g_Config.m_ClFxLandDots = s_aaFx[i][2];
+				g_Config.m_ClFxTrailStyle = s_aaFx[i][3];
+				g_Config.m_ClFxTrailLength = s_aaFx[i][4];
+				g_Config.m_ClFxCustomColor = s_aaFx[i][5];
+				g_Config.m_ClFxHue = s_aaFx[i][6];
+				str_format(s_aApplied, sizeof(s_aApplied), "Применено: %s", s_apFx[i]);
+			}
+		}
+
+		NextLine();
+		Ui()->DoLabel(&Line, s_aApplied, 14.0f, TEXTALIGN_ML);
+		return;
+	}
+
+	if(s_Page == 7)
+	{
+		NextLine();
+		Ui()->DoLabel(&Line, "Центр уведомлений", 20.0f, TEXTALIGN_ML);
+		NextLine();
+		Line.VSplitLeft(200.0f, &Button, &Line);
+		Toggle(&g_Config.m_ClFxNotify, "Всплывающие карточки", Button);
+		Line.VSplitLeft(30.0f, nullptr, &Line);
+		Line.VSplitLeft(150.0f, &Button, &Line);
+		Toggle(&g_Config.m_ClFxNotifySound, "Звук", Button);
+		NextLine();
+		Ui()->DoScrollbarOption(&g_Config.m_ClFxNotifyTime, &g_Config.m_ClFxNotifyTime, &Line, "Время показа, с", 2, 15);
+		NextLine();
+		Line.VSplitRight(30.0f, &Line, &Label);
+		Ui()->DoScrollbarOption(&g_Config.m_ClFxNotifyHue, &g_Config.m_ClFxNotifyHue, &Line, "Цвет сообщений сервера", 0, 360);
+		Label.Draw(CMyNotify::TypeColor(0), IGraphics::CORNER_ALL, 6.0f);
+
+		static CButtonContainer s_TestButton, s_ClearButton;
+		NextLine();
+		Line.VSplitLeft(150.0f, &Button, &Line);
+		if(PurpleButton(&s_TestButton, "Проверить", 0, &Button))
+			GameClient()->m_MyNotify.Add("Это тестовое уведомление");
+		Line.VSplitLeft(8.0f, nullptr, &Line);
+		Line.VSplitLeft(150.0f, &Button, &Line);
+		if(PurpleButton(&s_ClearButton, "Очистить историю", 0, &Button))
+			GameClient()->m_MyNotify.Clear();
+
+		NextLine();
+		Ui()->DoLabel(&Line, GameClient()->m_MyNotify.Num() ? "Последние события:" : "Событий пока нет", 14.0f, TEXTALIGN_ML);
+		for(int Age = 0; Age < GameClient()->m_MyNotify.Num() && MainView.h >= 20.0f; Age++)
+		{
+			const CMyNotify::SEntry &Entry = GameClient()->m_MyNotify.Get(Age);
+			MainView.HSplitTop(20.0f, &Line, &MainView);
+			char aRow[192];
+			str_format(aRow, sizeof(aRow), "%s  %s", Entry.m_aClock, Entry.m_aText);
+			TextRender()->TextColor(CMyNotify::TypeColor(Entry.m_Type));
+			Ui()->DoLabel(&Line, aRow, 12.0f, TEXTALIGN_ML);
+			TextRender()->TextColor(TextRender()->DefaultTextColor());
+		}
 		return;
 	}
 

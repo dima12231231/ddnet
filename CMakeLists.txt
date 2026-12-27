@@ -2740,6 +2740,8 @@ if(CLIENT)
     components/my_hud.h
     components/my_night.cpp
     components/my_night.h
+    components/my_notify.cpp
+    components/my_notify.h
     components/multiview.cpp
     components/multiview.h
     components/nameplates.cpp
