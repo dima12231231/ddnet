@@ -833,6 +833,7 @@ MACRO_CONFIG_INT(ClFxShotHud, cl_fx_shot_hud, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_
 MACRO_CONFIG_INT(ClFxShotChat, cl_fx_shot_chat, 1, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Saved chat setting")
 MACRO_CONFIG_INT(ClFxShotNames, cl_fx_shot_names, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Saved name plate setting")
 MACRO_CONFIG_INT(ClFxAccentHue, cl_fx_accent_hue, 270, 0, 360, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Accent color hue of the client UI")
+MACRO_CONFIG_INT(ClFxWinter, cl_fx_winter, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "New Year winter background")
 MACRO_CONFIG_INT(ClWheelSectors, cl_wheel_sectors, 8, 4, 8, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Number of chat wheel sectors")
 MACRO_CONFIG_INT(ClMyHudSpeed, cl_myhud_speed, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show speed")
 MACRO_CONFIG_INT(ClMyHudSpeedX, cl_myhud_speed_x, 47, 0, 95, CFGFLAG_CLIENT | CFGFLAG_SAVE, "speed X in percent")

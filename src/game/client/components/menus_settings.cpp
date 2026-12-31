@@ -183,6 +183,7 @@ namespace
 		int m_Page;
 	};
 	const SProfileInt PROFILE_INTS[] = {
+		{&g_Config.m_ClFxWinter, 0, 1, 0, 5},
 		{&g_Config.m_ClFxAccentHue, 0, 360, 270, 11},
 		{&g_Config.m_ClFxNotify, 0, 1, 1, 7},
 		{&g_Config.m_ClFxNotifySound, 0, 1, 0, 7},
@@ -238,7 +239,7 @@ namespace
 		unsigned m_ChatColor;
 		char m_aaMessages[8][128];
 	};
-	constexpr int PROFILE_MAGIC = 0x4D590005;
+	constexpr int PROFILE_MAGIC = 0x4D590006;
 }
 
 void CMenus::RenderSettingsMyClient(CUIRect MainView)
@@ -332,7 +333,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 			{"Цветовая тема эффектов", 0}, {"Расстояние до игроков", 0}, {"Сообщения Chat Wheel", 1},
 			{"Клавиша Chat Wheel", 1}, {"Спидометр и FPS", 2}, {"Пинг, время, таймер", 2},
 			{"Тема меню", 2}, {"Фон чата и цветные ники", 3}, {"Предпросмотр эффектов", 4},
-			{"Камера и зум", 5}, {"Уведомления, звук и история", 7}, {"Пресеты HUD и эффектов", 8}, {"Статистика и режим скриншотов", 9}, {"Заметки и избранная карта", 10}, {"Редактор темы и акцентный цвет", 11}, {"Быстрые действия и клавиши", 12}, {"Звук и громкость", 13}, {"Ночь, луна и звёзды", 5}, {"Сохранить или загрузить профиль", 6}};
+			{"Камера и зум", 5}, {"Уведомления, звук и история", 7}, {"Пресеты HUD и эффектов", 8}, {"Статистика и режим скриншотов", 9}, {"Заметки и избранная карта", 10}, {"Редактор темы и акцентный цвет", 11}, {"Быстрые действия и клавиши", 12}, {"Звук и громкость", 13}, {"Ночь, луна и звёзды", 5}, {"Зима, снег и снеговики", 5}, {"Сохранить или загрузить профиль", 6}};
 		static CButtonContainer s_aFoundButtons[sizeof(s_aFound) / sizeof(s_aFound[0])];
 		int Shown = 0;
 		for(size_t i = 0; i < sizeof(s_aFound) / sizeof(s_aFound[0]); i++)
@@ -365,6 +366,9 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 		NextLine();
 		Line.VSplitLeft(300.0f, &Button, nullptr);
 		Toggle(&g_Config.m_ClFxNight, "Ночь: луна и звёзды", Button);
+		NextLine();
+		Line.VSplitLeft(300.0f, &Button, nullptr);
+		Toggle(&g_Config.m_ClFxWinter, "Новогодняя зима", Button);
 		NextLine();
 		Ui()->DoScrollbarOption(&g_Config.m_ClDyncamSmoothness, &g_Config.m_ClDyncamSmoothness, &Line, "Плавность камеры", 0, 100);
 		NextLine();
