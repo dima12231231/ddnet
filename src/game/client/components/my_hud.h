@@ -1,6 +1,8 @@
 #ifndef GAME_CLIENT_COMPONENTS_MY_HUD_H
 #define GAME_CLIENT_COMPONENTS_MY_HUD_H
 
+#include <base/color.h>
+
 #include <game/client/component.h>
 
 class CMyHud : public CComponent
@@ -16,6 +18,7 @@ public:
 		int *m_pY;
 	};
 	static SElement Element(int Index);
+	static ColorRGBA Accent(float Alpha); // акцентный цвет клиента
 
 	// статистика с момента подключения к серверу
 	struct SSession

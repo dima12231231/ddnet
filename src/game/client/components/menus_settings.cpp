@@ -183,6 +183,7 @@ namespace
 		int m_Page;
 	};
 	const SProfileInt PROFILE_INTS[] = {
+		{&g_Config.m_ClFxAccentHue, 0, 360, 270, 11},
 		{&g_Config.m_ClFxNotify, 0, 1, 1, 7},
 		{&g_Config.m_ClFxNotifySound, 0, 1, 0, 7},
 		{&g_Config.m_ClFxNotifyTime, 2, 15, 5, 7},
@@ -237,7 +238,7 @@ namespace
 		unsigned m_ChatColor;
 		char m_aaMessages[8][128];
 	};
-	constexpr int PROFILE_MAGIC = 0x4D590004;
+	constexpr int PROFILE_MAGIC = 0x4D590005;
 }
 
 void CMenus::RenderSettingsMyClient(CUIRect MainView)
@@ -249,7 +250,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 	};
 
 	static int s_Page = 0;
-	static const char *s_apPages[] = {"Эффекты", "Chat Wheel", "HUD и темы", "Чат", "Visual Lab", "Камера", "Профили", "Уведомления", "Пресеты", "Сессия", "Карта"};
+	static const char *s_apPages[] = {"Эффекты", "Chat Wheel", "HUD и темы", "Чат", "Visual Lab", "Камера", "Профили", "Уведомления", "Пресеты", "Сессия", "Карта", "Темы", "Действия", "Звук"};
 	// клик определяем по моменту нажатия кнопки мыши
 	static bool s_WasDown = false;
 	const bool Down = Ui()->MouseButton(0);
@@ -269,7 +270,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 		Row.VSplitRight(40.0f, &Text, &Switch);
 		Switch.HMargin(3.0f, &Switch);
 		Ui()->DoLabel(&Text, pName, 13.0f, TEXTALIGN_ML);
-		Switch.Draw(ColorRGBA(0.25f + 0.3f * Anim, 0.22f, 0.32f + 0.6f * Anim, 0.95f), IGraphics::CORNER_ALL, Switch.h / 2.0f);
+		Switch.Draw(*pValue || Anim > 0.5f ? CMyHud::Accent(0.95f) : ColorRGBA(0.3f, 0.27f, 0.4f, 0.95f), IGraphics::CORNER_ALL, Switch.h / 2.0f);
 		CUIRect Knob = {Switch.x + 2.0f + Anim * (Switch.w - Switch.h), Switch.y + 2.0f, Switch.h - 4.0f, Switch.h - 4.0f};
 		Knob.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f), IGraphics::CORNER_ALL, Knob.h / 2.0f);
 	};
@@ -278,7 +279,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 	const auto PurpleButton = [&](const void *, const char *pText, int Checked, const CUIRect *pRect) {
 		const bool Hovered = Ui()->MouseInside(pRect);
 		const float Alpha = Checked ? 0.95f : (Hovered ? 0.6f : 0.3f);
-		pRect->Draw(ColorRGBA(0.55f, 0.25f, 0.95f, Alpha), IGraphics::CORNER_ALL, 7.0f);
+		pRect->Draw(CMyHud::Accent(Alpha), IGraphics::CORNER_ALL, 7.0f);
 		Ui()->DoLabel(pRect, pText, 12.0f, TEXTALIGN_MC);
 		return Clicked && Hovered;
 	};
@@ -289,14 +290,14 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 	MainView.VSplitLeft(12.0f, nullptr, &MainView);
 	Side.Draw(ColorRGBA(0.08f, 0.04f, 0.16f, 0.8f), IGraphics::CORNER_ALL, 10.0f);
 	Side.Margin(8.0f, &Side);
-	for(int i = 0; i < 11; i++)
+	for(int i = 0; i < 14; i++)
 	{
-		Side.HSplitTop(24.0f, &Button, &Side);
-		Side.HSplitTop(3.0f, nullptr, &Side);
+		Side.HSplitTop(21.0f, &Button, &Side);
+		Side.HSplitTop(2.0f, nullptr, &Side);
 		if(Clicked && Ui()->MouseInside(&Button))
 			s_Page = i;
 		if(s_Page == i || Ui()->MouseInside(&Button))
-			Button.Draw(ColorRGBA(0.55f, 0.25f, 0.95f, s_Page == i ? 0.8f : 0.3f), IGraphics::CORNER_ALL, 8.0f);
+			Button.Draw(CMyHud::Accent(s_Page == i ? 0.8f : 0.3f), IGraphics::CORNER_ALL, 8.0f);
 		Ui()->DoLabel(&Button, s_apPages[i], 13.0f, TEXTALIGN_MC);
 	}
 
@@ -331,7 +332,7 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 			{"Цветовая тема эффектов", 0}, {"Расстояние до игроков", 0}, {"Сообщения Chat Wheel", 1},
 			{"Клавиша Chat Wheel", 1}, {"Спидометр и FPS", 2}, {"Пинг, время, таймер", 2},
 			{"Тема меню", 2}, {"Фон чата и цветные ники", 3}, {"Предпросмотр эффектов", 4},
-			{"Камера и зум", 5}, {"Уведомления, звук и история", 7}, {"Пресеты HUD и эффектов", 8}, {"Статистика и режим скриншотов", 9}, {"Заметки и избранная карта", 10}, {"Ночь, луна и звёзды", 5}, {"Сохранить или загрузить профиль", 6}};
+			{"Камера и зум", 5}, {"Уведомления, звук и история", 7}, {"Пресеты HUD и эффектов", 8}, {"Статистика и режим скриншотов", 9}, {"Заметки и избранная карта", 10}, {"Редактор темы и акцентный цвет", 11}, {"Быстрые действия и клавиши", 12}, {"Звук и громкость", 13}, {"Ночь, луна и звёзды", 5}, {"Сохранить или загрузить профиль", 6}};
 		static CButtonContainer s_aFoundButtons[sizeof(s_aFound) / sizeof(s_aFound[0])];
 		int Shown = 0;
 		for(size_t i = 0; i < sizeof(s_aFound) / sizeof(s_aFound[0]); i++)
@@ -466,6 +467,123 @@ void CMenus::RenderSettingsMyClient(CUIRect MainView)
 		Toggle(&g_Config.m_ClFxShot, "Скрыть HUD, чат и ники", Button);
 		NextLine();
 		Ui()->DoLabel(&Line, "Закройте меню и сделайте снимок. Потом выключите режим здесь.", 12.0f, TEXTALIGN_ML);
+		return;
+	}
+
+	if(s_Page == 11)
+	{
+		NextLine();
+		Ui()->DoLabel(&Line, "Theme Studio", 20.0f, TEXTALIGN_ML);
+
+		NextLine();
+		Line.VSplitRight(30.0f, &Line, &Label);
+		Ui()->DoScrollbarOption(&g_Config.m_ClFxAccentHue, &g_Config.m_ClFxAccentHue, &Line, "Акцент клиента", 0, 360);
+		Label.Draw(CMyHud::Accent(1.0f), IGraphics::CORNER_ALL, 6.0f);
+
+		// редактор цвета меню и фона чата: оттенок, насыщенность, яркость, прозрачность
+		static const char *s_apParts[] = {"Оттенок", "Насыщенность", "Яркость", "Непрозрачность"};
+		static int s_aaValues[2][4];
+		unsigned *apColors[] = {&g_Config.m_UiColor, &g_Config.m_ClChatBackgroundColor};
+		const char *apTitles[] = {"Цвет меню", "Фон чата"};
+		for(int c = 0; c < 2; c++)
+		{
+			NextLine();
+			Ui()->DoLabel(&Line, apTitles[c], 16.0f, TEXTALIGN_ML);
+			const ColorHSLA Old(*apColors[c], true);
+			const float aOld[] = {Old.h, Old.s, Old.l, Old.a};
+			bool Changed = false;
+			for(int i = 0; i < 4; i++)
+			{
+				s_aaValues[c][i] = (int)(aOld[i] * 100.0f + 0.5f);
+				const int Before = s_aaValues[c][i];
+				NextLine();
+				Ui()->DoScrollbarOption(&s_aaValues[c][i], &s_aaValues[c][i], &Line, s_apParts[i], 0, 100);
+				Changed |= Before != s_aaValues[c][i];
+			}
+			if(Changed)
+				*apColors[c] = ColorHSLA(s_aaValues[c][0] / 100.0f, s_aaValues[c][1] / 100.0f, s_aaValues[c][2] / 100.0f, s_aaValues[c][3] / 100.0f).Pack(true);
+		}
+		return;
+	}
+
+	if(s_Page == 12)
+	{
+		NextLine();
+		Ui()->DoLabel(&Line, "Quick Actions", 20.0f, TEXTALIGN_ML);
+
+		struct SAction
+		{
+			const char *m_pName;
+			int *m_pValue;
+			const char *m_pBind;
+			int m_Key;
+			const char *m_pKeyName;
+		};
+		const SAction aActions[] = {
+			{"Ночь", &g_Config.m_ClFxNight, "toggle cl_fx_night 0 1", KEY_KP_1, "Num 1"},
+			{"Режим скриншотов", &g_Config.m_ClFxShot, "toggle cl_fx_shot 0 1", KEY_KP_2, "Num 2"},
+			{"След", &g_Config.m_ClFxTrail, "toggle cl_fx_trail 0 1", KEY_KP_3, "Num 3"},
+			{"Свечение", &g_Config.m_ClFxGlow, "toggle cl_fx_glow 0 1", KEY_KP_4, "Num 4"},
+			{"Уведомления", &g_Config.m_ClFxNotify, "toggle cl_fx_notify 0 1", KEY_KP_5, "Num 5"},
+			{"HUD игры", &g_Config.m_ClShowhud, "toggle cl_showhud 0 1", KEY_KP_6, "Num 6"}};
+		static CButtonContainer s_aBindButtons[6];
+		static char s_aStatus[96] = "";
+		for(int i = 0; i < 6; i++)
+		{
+			NextLine();
+			Line.VSplitLeft(250.0f, &Button, &Line);
+			Toggle(aActions[i].m_pValue, aActions[i].m_pName, Button);
+			Line.VSplitLeft(20.0f, nullptr, &Line);
+			Line.VSplitLeft(150.0f, &Button, &Line);
+			char aText[48];
+			str_format(aText, sizeof(aText), "Клавиша %s", aActions[i].m_pKeyName);
+			if(PurpleButton(&s_aBindButtons[i], aText, 0, &Button))
+			{
+				GameClient()->m_Binds.Bind(aActions[i].m_Key, aActions[i].m_pBind);
+				str_format(s_aStatus, sizeof(s_aStatus), "%s: назначено на %s", aActions[i].m_pName, aActions[i].m_pKeyName);
+			}
+		}
+		NextLine();
+		Ui()->DoLabel(&Line, s_aStatus, 14.0f, TEXTALIGN_ML);
+		return;
+	}
+
+	if(s_Page == 13)
+	{
+		NextLine();
+		Ui()->DoLabel(&Line, "Звук", 20.0f, TEXTALIGN_ML);
+		NextLine();
+		Line.VSplitLeft(300.0f, &Button, nullptr);
+		Toggle(&g_Config.m_SndEnable, "Звук в игре", Button);
+
+		const struct
+		{
+			const char *m_pName;
+			int *m_pValue;
+		} aVolumes[] = {
+			{"Общая громкость", &g_Config.m_SndVolume}, {"Игра", &g_Config.m_SndGameVolume},
+			{"Чат", &g_Config.m_SndChatVolume}, {"Звуки карты", &g_Config.m_SndMapVolume}};
+		for(const auto &Volume : aVolumes)
+		{
+			NextLine();
+			Ui()->DoScrollbarOption(Volume.m_pValue, Volume.m_pValue, &Line, Volume.m_pName, 0, 100);
+		}
+
+		const struct
+		{
+			const char *m_pName;
+			int *m_pValue;
+		} aSwitches[] = {
+			{"Выстрелы", &g_Config.m_SndGun}, {"Долгий крик во фризе", &g_Config.m_SndLongPain},
+			{"Обычный чат", &g_Config.m_SndChat}, {"Командный чат", &g_Config.m_SndTeamChat},
+			{"Сообщения сервера", &g_Config.m_SndServerMessage}, {"Упоминания", &g_Config.m_SndHighlight},
+			{"Тишина в фоне", &g_Config.m_SndNonactiveMute}};
+		for(const auto &Switch : aSwitches)
+		{
+			NextLine();
+			Line.VSplitLeft(300.0f, &Button, nullptr);
+			Toggle(Switch.m_pValue, Switch.m_pName, Button);
+		}
 		return;
 	}
 

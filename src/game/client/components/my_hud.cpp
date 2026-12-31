@@ -15,6 +15,13 @@
 #include <cmath>
 #include <ctime>
 
+ColorRGBA CMyHud::Accent(float Alpha)
+{
+	ColorRGBA Color = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClFxAccentHue / 360.0f, 0.85f, 0.6f));
+	Color.a = Alpha;
+	return Color;
+}
+
 CMyHud::SElement CMyHud::Element(int Index)
 {
 	const SElement aElements[NUM_ELEMENTS] = {
@@ -158,7 +165,7 @@ void CMyHud::OnRender()
 		const float Width = TextRender()->TextWidth(TextSize, aText);
 
 		// фиолетовая рамка и тёмная скруглённая панель
-		Graphics()->DrawRect(X - 9.0f, Y - 5.0f, Width + 18.0f, TextSize + 12.0f, ColorRGBA(0.55f, 0.25f, 0.95f, 0.6f * Alpha), IGraphics::CORNER_ALL, (TextSize + 12.0f) / 2.0f);
+		Graphics()->DrawRect(X - 9.0f, Y - 5.0f, Width + 18.0f, TextSize + 12.0f, Accent(0.6f * Alpha), IGraphics::CORNER_ALL, (TextSize + 12.0f) / 2.0f);
 		Graphics()->DrawRect(X - 8.0f, Y - 4.0f, Width + 16.0f, TextSize + 10.0f, ColorRGBA(0.08f, 0.04f, 0.16f, 0.85f * Alpha), IGraphics::CORNER_ALL, (TextSize + 10.0f) / 2.0f);
 
 		if(i == 0)
